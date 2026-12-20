@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en" xmlns="http://www.w3.org/1999/html">
+<head>
+	<meta charset="UTF-8">
+<title>Taro Bot</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+<!-- Chrome, Firefox OS and Opera -->
+<meta name="theme-color" content="#060F05">
+<!-- Windows Phone -->
+<meta name="msapplication-navbutton-color" content="#060F05">
+<!-- iOS Safari -->
+<meta name="apple-mobile-web-app-status-bar-style" content="#060F05">
+<link rel="stylesheet" href="../static/css/style.css">
+
+</head>
+<body>
+<div class="page-wrapper">
+	<div class="header">
+    <button class="prev"><img src="../static/images/arrow-left.svg" alt="arrow-left"><span>Назад</span></button>
+    <div class="header-title">
+        <b>Taro Bot</b>
+        <span>мини-приложение</span>
+    </div>
+    <button class="setting"><img src="../static/images/setting.svg" alt="setting"></button>
+</div>
+	<div class="page-content">
+		<div class="profile ">
+			<div class="user-info">
+				<div class="user-info__media"><img src="../static/images/profile-image.png" alt=""></div>
+				<div class="user-info__desc">
+					<div class="user-info__title">Лиора Вальтен</div>
+				</div>
+				<div class="user-info__icon">
+					<img src="../static/images/user-icon.svg" alt="user-icon">
+				</div>
+			</div>
+			<div class="profile-item">
+				<ul>
+					<li data-profile="history"><span class="profile-item__media"><img src="../static/images/history.svg" alt="history"></span>История раскладов</li>
+					<li data-profile="favorites"><span class="profile-item__media"><img src="../static/images/favorites.svg" alt="history"></span>Избранное</li>
+				</ul>
+			</div>
+			<div class="profile-item">
+				<ul>
+					<li data-profile="users-name"><span class="profile-item__media"><img src="../static/images/users-nav.svg" alt="history"></span>Имя</li>
+					<li data-profile="calendar"><span class="profile-item__media"><img src="../static/images/calendar-nav.svg" alt="history"></span>Дата рождения</li>
+					<li data-profile="notes"><span class="profile-item__media"><img src="../static/images/notes-txt-nav.svg" alt="history"></span>Описание</li>
+					<li data-profile="gender"><span class="profile-item__media"><img src="../static/images/gender.svg" alt="history"></span>Пол</li>
+					<li data-profile="personalization"><span class="profile-item__media"><img src="../static/images/personalization.svg" alt="history"></span>Персонализации</li>
+				</ul>
+			</div>
+			<div class="profile-item">
+				<ul>
+					<li data-profile="lang"><span class="profile-item__media"><img src="../static/images/lang.svg" alt="history"></span>Язык <b>Русский</b></li>
+				</ul>
+			</div>
+			<div class="profile-item">
+				<ul>
+					<li data-profile="page-text"><span class="profile-item__media"><img src="../static/images/page-text.svg" alt="history"></span>Политика конфиденциальности</li>
+					<li data-profile="page-text"><span class="profile-item__media"><img src="../static/images/page-text.svg" alt="history"></span>Условия использования</li>
+				</ul>
+			</div>
+		</div>
+		<div class="card " data-setting="history">
+			<div class="subtitle">История раскладов</div>
+			<div class="card-wrap">
+				<div class="card-item">
+					<div class="card-item__media"><img src="../static/images/card-image-1.png" alt="card-image-1"></div>
+					<div class="card-item__title text">Что ждёт меня в любви в ближайшее время?</div>
+					<div class="card-item__date">13 Октября</div>
+				</div>
+
+			</div>
+		</div>
+		<div class="card" data-setting="favorites">
+			<div class="subtitle">Избранное</div>
+			<div class="card-wrap">
+				<div class="card-item">
+					<div class="card-item__media"><img src="../static/images/card-image-1.png" alt="card-image-1"></div>
+					<div class="card-item__title text">Что ждёт меня в любви в ближайшее время?</div>
+					<div class="card-item__date">13 Октября</div>
+				</div>
+				<div class="card-item">
+					<div class="card-item__media"><img src="../static/images/card-image-2.png" alt="card-image-2"></div>
+					<div class="card-item__title text">Что ждёт меня в карьере в ближайшее время?</div>
+					<div class="card-item__date">20 Октября</div>
+				</div>
+
+			</div>
+		</div>
+		<div class="registration-item"  data-setting="users-name">
+			<div class="registration-item__media">
+				<img src="../static/images/user.svg" alt="user">
+			</div>
+			<div class="subtitle">Ваше имя</div>
+			<div class="modal-group">
+				<label for="name">Введите ваше имя</label>
+				<input type="text" id="name" placeholder="Введите ваше имя" class="input">
+			</div>
+			<div class="button">
+				<button class="btn-primary" type="button">Сохранить</button>
+			</div>
+		</div>
+		<div class="registration-item" data-setting="calendar">
+			<div class="registration-item__media">
+				<img src="../static/images/calendar.svg" alt="calendar">
+			</div>
+			<div class="subtitle">Дата рождения</div>
+			<div class="modal-group">
+				<label for="birth-date">Ведите дату рождения</label>
+				<input type="text" id="birth-date" placeholder="12.09.2004" class="input input-number">
+			</div>
+			<div class="button">
+				<button class="btn-primary" type="button">Сохранить</button>
+			</div>
+		</div>
+		<div class="registration-item" data-setting="notes">
+			<div class="registration-item__media">
+				<img src="../static/images/document.svg" alt="calendar">
+			</div>
+			<div class="subtitle">Ваше описание</div>
+			<div class="modal-group">
+				<label for="user-about">Расскажите немного о себе</label>
+				<input type="text" id="user-about" placeholder="Расскажите немного о себе" class="input ">
+			</div>
+			<div class="button">
+				<button class="btn-primary" type="button">Сохранить</button>
+			</div>
+		</div>
+		<div class="registration-item" data-setting="gender">
+			<div class="registration-item__media">
+				<img src="../static/images/gender-main.svg" alt="gender-main">
+			</div>
+			<div class="subtitle"> Ваш гендер</div>
+			<div class="modal-radio">
+				<input type="radio" id="gender-1" name="information-item">
+				<label for="gender-1">Женщина </label>
+				<div class="hr"></div>
+				<input type="radio" id="gender-2" name="information-item">
+				<label for="gender-2">Мужчина </label>
+			</div>
+			<div class="button">
+				<button class="btn-primary" type="button">Сохранить</button>
+			</div>
+		</div>
+		<div class="registration-item" data-setting="personalization">
+			<div class="registration-item__media">
+				<img src="../static/images/pen.svg" alt="gender-main">
+			</div>
+			<div class="subtitle"> Персонализации</div>
+			<div class="modal-radio">
+				<input type="radio" id="personalization-1" name="information-item">
+				<label for="personalization-1">Любовь и отношения </label>
+				<div class="hr"></div>
+				<input type="radio" id="personalization-2" name="information-item">
+				<label for="personalization-2">Карьера и финансы </label>
+				<div class="hr"></div>
+				<input type="radio" id="personalization-3" name="information-item">
+				<label for="personalization-3">Карьера и финансы </label>
+				<div class="hr"></div>
+				<input type="radio" id="personalization-4" name="information-item">
+				<label for="personalization-4">Семья и дом </label>
+				<div class="hr"></div>
+				<input type="radio" id="personalization-5" name="information-item">
+				<label for="personalization-5">Здоровье и баланс </label>
+			</div>
+			<div class="button">
+				<button class="btn-primary" type="button">Сохранить</button>
+			</div>
+		</div>
+		<div class="lang-item" data-setting="lang">
+			<div class="subtitle"> Выбрать язык</div>
+			<div class="modal-radio">
+				<input type="radio" id="lang-1" name="information-item">
+				<label for="lang-1">Russian <span>Русский</span> </label>
+				<div class="hr"></div>
+				<input type="radio" id="lang-2" name="information-item">
+				<label for="lang-2">English <span>English</span> </label>
+				<div class="hr"></div>
+				<input type="radio" id="lang-3" name="information-item">
+				<label for="lang-3">Moldovan <span>Română</span> </label>
+			</div>
+		</div>
+		<div class="text-page" data-setting="page-text">
+			<h3>Текстова</h3>
+			<p>Карта раскрывает текущее состояние вашей внутренней энергии и направление, в котором вы движетесь.</p>
+			<p>Это момент, когда внешние события отражают то, что происходит внутри вас. Возможно, вы стоите на пороге перемен, ощущая лёгкое напряжение между прошлым опытом и новым выбором.</p>
+			<p>Интерпретация карты помогает увидеть то, что остаётся в тени: скрытые мотивы, неосознанные желания или внутренние блоки, которые мешают вам двигаться свободно.</p>
+			<p>Примите этот момент как возможность понять себя глубже — не спешите с выводами, просто наблюдайте и позвольте символам карты отразить вашу истину.</p>
+		</div>
+	</div>
+	<div class="nav">
+    <ul>
+        <li>
+            <a href="#" data-nav="step-4">
+                <img class="svg-convert" src="../static/images/home.svg" alt="home">
+                <span>Главная</span>
+            </a>
+        </li>
+        <li>
+            <a href="#" data-nav="step-5">
+                <img class="svg-convert" src="../static/images/notes-minimalistic.svg" alt="notes-minimalistic">
+                <span>Расклад</span>
+            </a>
+        </li>
+        <li>
+            <a href="#" data-nav="step-2">
+                <img class="svg-convert" src="../static/images/notes-card.svg" alt="notes-card">
+                <span>Колоды</span>
+            </a>
+        </li>
+        <li>
+            <a href="#"  data-nav="profile">
+                <img class="svg-convert" src="../static/images/settings-nav.svg" alt="settings-nav">
+                <span>Настройки</span>
+            </a>
+        </li>
+    </ul>
+</div>
+</div>
+<!--end-page-wrapper-->
+<script  type="text/javascript" src="../static/js/common.js"></script>
+
+
+</body>
+</html>

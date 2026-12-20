@@ -4,6 +4,7 @@ Two mobile-first web app demos by Bohdan Slipak ([slipakdev.site](https://slipak
 
 | App | What it does |
 |---|---|
+| [Taro](taro/) | Tarot readings app UI: onboarding, card spreads, profile, subscription, tariff and payment popups (static build) |
 | [Forma](forma/) | Gym & nutrition: profile (age, weight, height, goal), calorie & macro targets, weekly program, workout mode with sets/weights, food diary, weight progress |
 | [Kopiyka](kopiyka/) | Personal finance: cards with balances, expenses & income, monthly budget, collapsible day-by-day transactions, analytics, demo bank connection |
 
