@@ -144,8 +144,8 @@ details.acc .in{padding:0 16px 14px}
 .meal b{white-space:nowrap}
 .x{background:none;color:var(--mute);width:34px;height:40px;font-size:20px;flex:none}
 .empty{color:var(--mute);text-align:center;padding:14px;font-size:14px}
-.chart{position:relative;height:160px}
-.chart svg{width:100%;height:100%;display:block;overflow:visible}
+.chart{position:relative}
+.chart svg{width:100%;height:160px;display:block;overflow:visible}
 .chart .ax{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}
 .wbars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:130px}
 .wbars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--mute)}
@@ -382,7 +382,7 @@ $("meals").innerHTML=MEALS.map(m=>{const ml=list.filter(x=>x.type===m),ms=sumFoo
 if(view==="pProg"){const ws2=[...u.weights].sort((a,b)=>a.date.localeCompare(b.date)),cur=ws2.length?ws2[ws2.length-1].kg:p.weight,bmi=cur/((p.height/100)**2),ch=ws2.length>1?cur-ws2[0].kg:0;
 $("bodyStats").innerHTML=`<div class="st"><div class="num">${cur.toLocaleString(t("loc"))}</div><span>${t("cur")}</span></div><div class="st"><div class="num">${(ch>0?"+":"")+ch.toLocaleString(t("loc"),{maximumFractionDigits:1})}</div><span>${t("lost")}</span></div><div class="st"><div class="num">${bmi.toLocaleString(t("loc"),{maximumFractionDigits:1})}</div><span>${t("bmi")}: ${t("bmiC")(bmi)}</span></div>`;
 const pts=ws2.slice(-14);if(pts.length<2)$("wChart").innerHTML=`<div class="empty">${t("noW")}</div>`;else{const mn=Math.min(...pts.map(x=>x.kg))-1,mx=Math.max(...pts.map(x=>x.kg))+1,xy=pts.map((x,i)=>[i/(pts.length-1)*100,(1-(x.kg-mn)/(mx-mn))*100]);
-$("wChart").innerHTML=`<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${xy.map(q=>q.join(",")).join(" ")}" fill="none" stroke="var(--r)" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>${xy.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="1.4" fill="var(--r)" vector-effect="non-scaling-stroke"/>`).join("")}</svg><div class="ax"><span>${esc(new Date(pts[0].date+"T00:00").toLocaleDateString(t("loc"),{day:"numeric",month:"short"}))} · ${pts[0].kg}</span><span>${esc(new Date(pts[pts.length-1].date+"T00:00").toLocaleDateString(t("loc"),{day:"numeric",month:"short"}))} · ${pts[pts.length-1].kg}</span></div>`;$("wChart").style.height="190px"}
+$("wChart").innerHTML=`<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${xy.map(q=>q.join(",")).join(" ")}" fill="none" stroke="var(--r)" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>${xy.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="1.4" fill="var(--r)" vector-effect="non-scaling-stroke"/>`).join("")}</svg><div class="ax"><span>${esc(new Date(pts[0].date+"T00:00").toLocaleDateString(t("loc"),{day:"numeric",month:"short"}))} · ${pts[0].kg}</span><span>${esc(new Date(pts[pts.length-1].date+"T00:00").toLocaleDateString(t("loc"),{day:"numeric",month:"short"}))} · ${pts[pts.length-1].kg}</span></div>`}
 const weeks=[7,6,5,4,3,2,1,0].map(i=>{const s=weekStart(ago(i*7)),e=new Date(s);e.setDate(e.getDate()+7);return{i,s,n:u.logs.filter(l=>{const d=new Date(l.date+"T00:00");return d>=s&&d<e}).length}}),mx2=Math.max(p.days,...weeks.map(w=>w.n));
 $("wBars").innerHTML=weeks.map(w=>`<div class="${w.i?"":"cur"}"><span>${w.n}</span><i style="height:${Math.max(w.n/mx2*85,3)}%"></i><span>${w.s.getDate()}.${String(w.s.getMonth()+1).padStart(2,"0")}</span></div>`).join("")}
 if(view==="pProfile"){$("ava").textContent=u.name[0].toUpperCase();$("pName").textContent=u.name;$("pEmail").textContent=me;if(!$("profForm").contains(document.activeElement))$("profForm").innerHTML=profForm(p,t("f").upd)+`<p class="disc" style="margin:12px 0 0">BMR ${nf(c.bmr)} · TDEE ${nf(c.tdee)} · ${nf(c.kcal)} ${t("kcalS").toLowerCase()}</p>`}

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,32 +7,55 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f4f1,#0f0f0e);--card:light-dark(#fff,#1b1b19);--ink:light-dark(#151513,#f1f1ec);--mute:light-dark(#66665f,#a3a39a)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif}
-main{max-width:860px;margin:0 auto;padding:56px 20px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:56px 20px}
 h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 32px;font-weight:800}
-p.lead{color:var(--mute);max-width:56ch;margin:14px 0 36px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-a.card{display:block;text-decoration:none;color:inherit;background:var(--card);border-radius:24px;overflow:hidden;transition:transform .2s}
-a.card:hover{transform:translateY(-4px)}
-.top{padding:28px 24px;color:#fff;font-weight:800;font-size:26px}
-.body{padding:18px 24px 24px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:24px;overflow:hidden;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:24px 24px;color:#fff;font-weight:800;font-size:26px}
+.top a{font-size:14px;font-weight:600;color:inherit;text-decoration:none;background:#ffffff22;border-radius:99px;padding:9px 16px;white-space:nowrap}
+.top a:hover{background:#ffffff38}
+.gal{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 24px 6px;scrollbar-width:thin}
+.gal button{flex:0 0 150px;aspect-ratio:9/19.5;border:0;padding:0;border-radius:18px;overflow:hidden;background:var(--bg);cursor:zoom-in;scroll-snap-align:start;box-shadow:0 6px 18px #0002;transition:transform .2s}
+.gal button:hover{transform:translateY(-3px)}
+.gal img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.body{padding:12px 24px 24px;flex:1;display:flex;flex-direction:column}
 .body p{margin:0;color:var(--mute);font-size:15px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .tags span{font-size:13px;background:var(--bg);padding:4px 10px;border-radius:99px}
-footer{margin-top:40px;color:var(--mute);font-size:14px}
-footer a{color:inherit}
+.lb{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;gap:12px;padding:20px;z-index:10}
+.lb img{max-height:92vh;max-width:min(92vw,460px);border-radius:22px;display:block}
+.lb button{background:#ffffff22;color:#fff;border:0;width:48px;height:48px;border-radius:50%;font-size:24px;cursor:pointer;flex:none}
+.lb .x{position:absolute;top:16px;right:16px}
+@media(max-width:600px){.lb .nav{position:absolute;bottom:20px}.lb .prev{left:calc(50% - 60px)}.lb .next{right:calc(50% - 60px)}}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
 <h1>Mobile app demos</h1>
-<div class="grid">
-  <a class="card" href="app/"><div class="top" style="background:#0d0b12">ARC<span style="color:#e8c46b">ANA</span></div><div class="body"><p>Tarot × numerology app: daily card, card spreads, numerology calculator, reading history, premium plan. React + TypeScript, content from a WordPress CMS.</p><div class="tags"><span>React</span><span>TypeScript</span><span>Headless WP</span><span>Telegram Mini App</span></div></div></a>
-  <a class="card" href="forma/"><div class="top" style="background:#16181c">FOR<span style="color:#e02d3c">MA</span></div><div class="body"><p>Gym and nutrition app: calorie and macro targets from age, weight and goal, weekly workout program, workout mode with sets and weights, food diary, weight progress.</p><div class="tags"><span>Auth</span><span>Calculations</span><span>Workout log</span><span>i18n</span></div></div></a>
-  <a class="card" href="kopiyka/"><div class="top" style="background:#f2541b">kopi<span style="color:#ffd23f">yka</span></div><div class="body"><p>Personal finance: expenses and income across cards, balances, monthly budget, day-by-day accordions, analytics, demo bank connection.</p><div class="tags"><span>Auth</span><span>Budgets</span><span>Charts</span><span>i18n</span></div></div></a>
-</div>
+<div class="grid" id="grid"></div>
 </main>
+<div class="lb" id="lb" hidden><button class="x" id="lbX" aria-label="Close">×</button><button class="nav prev" id="lbP" aria-label="Previous">‹</button><img id="lbImg" alt=""><button class="nav next" id="lbN" aria-label="Next">›</button></div>
+<script>
+{
+const APPS=[
+{href:"app/",bg:"#0d0b12",logo:'ARC<span style="color:#e8c46b">ANA</span>',text:"Tarot × numerology app: daily card, card spreads, numerology calculator, reading history, premium plan. React + TypeScript, content from a WordPress CMS.",tags:["React","TypeScript","Headless WP","Telegram Mini App"],shots:["arcana-1","arcana-2","arcana-0"]},
+{href:"forma/",bg:"#16181c",logo:'FOR<span style="color:#e02d3c">MA</span>',text:"Gym and nutrition app: calorie and macro targets from age, weight and goal, weekly workout program, workout mode with sets and weights, food diary, weight progress.",tags:["Auth","Calculations","Workout log","i18n"],shots:["forma-1","forma-2","forma-3","forma-4","forma-0"]},
+{href:"kopiyka/",bg:"#f2541b",logo:'kopi<span style="color:#ffd23f">yka</span>',text:"Personal finance: expenses and income across cards, balances, monthly budget, day-by-day accordions, analytics, demo bank connection.",tags:["Auth","Budgets","Charts","Bank flow","i18n"],shots:["kopiyka-1","kopiyka-2","kopiyka-3","kopiyka-4","kopiyka-0"]}];
+const $=id=>document.getElementById(id);
+$("grid").innerHTML=APPS.map((a,i)=>`<article class="card"><div class="top" style="background:${a.bg}"><span>${a.logo}</span><a href="${a.href}">Open app →</a></div><div class="gal">${a.shots.map((s,j)=>`<button data-a="${i}" data-s="${j}" aria-label="Screenshot ${j+1}"><img src="shots/${s}.jpg" alt="" loading="lazy"></button>`).join("")}</div><div class="body"><p>${a.text}</p><div class="tags">${a.tags.map(t=>`<span>${t}</span>`).join("")}</div></div></article>`).join("");
+let A=0,S=0;
+const show=()=>{$("lbImg").src=`shots/${APPS[A].shots[S]}.jpg`;$("lb").hidden=false};
+const step=d=>{const n=APPS[A].shots.length;S=(S+d+n)%n;show()};
+document.addEventListener("click",e=>{const b=e.target.closest(".gal button");if(b){A=+b.dataset.a;S=+b.dataset.s;show()}});
+$("lbX").onclick=()=>$("lb").hidden=true;$("lbP").onclick=()=>step(-1);$("lbN").onclick=()=>step(1);
+$("lb").addEventListener("click",e=>{if(e.target.id==="lb")$("lb").hidden=true});
+addEventListener("keydown",e=>{if($("lb").hidden)return;if(e.key==="Escape")$("lb").hidden=true;if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});
+}
+</script>
 </body>
 </html>

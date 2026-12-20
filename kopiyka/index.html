@@ -429,12 +429,12 @@ addEventListener("keydown",e=>{if(e.key==="Escape"){closeAll();toggleMenu(false)
 document.querySelectorAll(".sheet").forEach(s=>s.addEventListener("click",e=>{if(e.target===s)s.hidden=true}));
 
 const DEMO="demo@kopiyka.app";
-async function seedDemo(){if(users[DEMO]&&users[DEMO].v===2)return;const s=t("samples"),k=K(),mono=1e12,privat=1e12+1;
+async function seedDemo(){if(users[DEMO]&&users[DEMO].v===3)return;const s=t("samples"),k=K(),mono=1e12,privat=1e12+1;
 const days=[];for(let d=0;d<175;d++)days.push(ago(d));
 const ops=bankOps(mono,days,11).map((o,i)=>i%3===0?{...o,card:privat,src:undefined}:o);
 for(let i=0;i<6;i++){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);ops.push({id:2e12+i,kind:"inc",cat:"salary",amt:Math.round(42000*k),note:s.sal,date:dkey(d),card:mono,src:"bank"});const h=new Date(d);h.setDate(i?5:Math.min(5,new Date().getDate()));ops.push({id:3e12+i,kind:"exp",cat:"home",amt:Math.round(2100*k),note:s.util,date:dkey(h),card:privat});if(i%2===1){const f=new Date(d);f.setDate(15);ops.push({id:4e12+i,kind:"inc",cat:"freelance",amt:Math.round(9000*k),note:s.fr,date:dkey(f),card:privat})}}
-users[DEMO]={v:2,name:"Demo",salt:"demo",hash:await hash("demo1234","demo"),cur:lang==="uk"?"UAH":"EUR",budget:Math.round(30000*k),bank:{on:true,id:"mono",card:mono,last:Date.now()-36e5*5},
-cards:[{id:mono,name:"Monobank",kind:"bank",last4:"4417",color:"#1d140e",start:Math.round(9000*k)},{id:privat,name:lang==="uk"?"ПриватБанк":"PrivatBank",kind:"bank",last4:"8032",color:"#1f9d6b",start:Math.round(4000*k)},{id:"cash",name:t("cash"),kind:"cash",color:"#7a5c3e",start:Math.round(2500*k)}],ops};persist()}
+users[DEMO]={v:3,name:"Demo",salt:"demo",hash:await hash("demo1234","demo"),cur:lang==="uk"?"UAH":"EUR",budget:Math.round(30000*k),bank:{on:true,id:"mono",card:mono,last:Date.now()-36e5*5},
+cards:[{id:mono,name:"Monobank",kind:"bank",last4:"4417",color:"#1d140e",start:Math.round(9000*k)},{id:privat,name:lang==="uk"?"ПриватБанк":"PrivatBank",kind:"bank",last4:"8032",color:"#1f9d6b",start:Math.round(4000*k)},{id:"cash",name:t("cash"),kind:"cash",color:"#7a5c3e",start:Math.round(2500*k)}],ops};const U=users[DEMO],tg={[mono]:38400*k,[privat]:12750*k,cash:2300*k};U.cards.forEach(c=>{const net=ops.filter(o=>o.card==c.id).reduce((a,o)=>a+(o.kind==="inc"?o.amt:-o.amt),0);c.start=Math.round(tg[c.id]-net)});persist()}
 $("demoBtn").onclick=async()=>{await seedDemo();me=DEMO;save("kop_session",me);view="pHome";render()};
 seedDemo();setMode("up");render();
 
