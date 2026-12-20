@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kroky — трекер звичок</title>
+<meta name="claude:search" content="Kroky is a mobile-first habit tracker web app with sign-up and log-in screens. After registering, a person ticks off daily habits, sees a progress ring, streaks and a 7-day chart, and manages a profile. Deep green and lime design, Ukrainian and English interface switch. Similar to Streaks or Habitica.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3ef,#07120e);--card:light-dark(#fff,#0f221a);--ink:light-dark(#0c1f17,#e9f3ed);--mute:light-dark(#5b6f65,#8fa79a);--g:#123c2f;--lime:#c6f432;--line:light-dark(#dbe5df,#1d362b);--err:#d6453d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Unbounded,Inter,sans-serif;line-height:1.05;margin:0}
+button,input{font:inherit}
+button{cursor:pointer;border:0}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.app{max-width:440px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+@media(min-width:600px){.app{margin:24px auto;min-height:calc(100vh - 48px);border-radius:32px;overflow:hidden;box-shadow:0 20px 60px #0003}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.hero{background:var(--g);color:#f1f7f3;padding:28px 24px 64px;position:relative}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-family:Unbounded;font-weight:800;font-size:22px;letter-spacing:-.5px}
+.logo b{color:var(--lime)}
+.lang{display:flex;background:#ffffff1a;border-radius:99px;padding:3px}
+.lang button{background:none;color:#cfe0d6;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;min-height:32px}
+.lang button.on{background:var(--lime);color:var(--g)}
+.hero h1{font-size:34px;margin-top:36px;font-weight:800}
+.hero p{color:#b9cfc3;margin:12px 0 0;max-width:30ch}
+.steps{position:absolute;right:20px;bottom:18px;display:flex;gap:6px;align-items:flex-end}
+.steps i{width:14px;border-radius:5px;background:var(--lime);display:block}
+.auth{background:var(--card);margin:-36px 16px 24px;border-radius:24px;padding:20px;position:relative;box-shadow:0 10px 30px #0001}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:14px;padding:4px;margin-bottom:18px}
+.tabs button{background:none;color:var(--mute);padding:10px;border-radius:11px;font-weight:600;min-height:44px}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px #0001}
+label{display:block;font-size:14px;font-weight:500;margin:12px 0 6px}
+input{width:100%;font-size:16px;padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus{border-color:var(--g);outline:none;box-shadow:0 0 0 3px #c6f43266}
+.err{color:var(--err);font-size:13px;min-height:18px;margin-top:4px}
+.btn{width:100%;background:var(--g);color:#fff;font-weight:600;padding:14px;border-radius:14px;margin-top:10px;min-height:50px}
+:root[data-theme=dark] .btn,.btn.lime{background:var(--lime);color:var(--g)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{background:var(--lime);color:var(--g)}}
+.note{font-size:13px;color:var(--mute);text-align:center;margin:14px 0 0}
+</style>
+<section id="authView">
+  <div class="hero">
+    <div class="top"><div class="logo">kro<b>ky</b></div><div class="lang" id="langA"></div></div>
+    <h1 data-t="heroT">Маленькі кроки щодня</h1>
+    <p data-t="heroP">Відмічайте звички, тримайте серію і дивіться, як росте прогрес.</p>
+    <div class="steps" aria-hidden="true"><i style="height:14px"></i><i style="height:24px"></i><i style="height:36px"></i><i style="height:50px"></i></div>
+  </div>
+  <form class="auth" id="authForm" novalidate>
+    <div class="tabs" role="tablist">
+      <button type="button" id="tabUp" class="on" data-t="signup">Реєстрація</button>
+      <button type="button" id="tabIn" data-t="login">Вхід</button>
+    </div>
+    <div id="nameWrap">
+      <label for="fName" data-t="name">Ім'я</label>
+      <input id="fName" autocomplete="name">
+    </div>
+    <label for="fEmail" data-t="email">Email</label>
+    <input id="fEmail" type="email" autocomplete="email" inputmode="email">
+    <label for="fPass" data-t="pass">Пароль</label>
+    <input id="fPass" type="password" autocomplete="new-password">
+    <div class="err" id="authErr" role="alert"></div>
+    <button class="btn" id="authBtn" data-t="create">Створити акаунт</button>
+    <button type="button" class="btn lime" id="demoBtn" data-t="demoBtn">Демо-вхід без реєстрації</button>
+    <p class="note"><span data-t="testAcc">Тестовий акаунт</span>: demo@kroky.app / demo1234</p>
+    <p class="note" data-t="demo">Демо: дані зберігаються лише у вашому браузері, пароль — у вигляді хешу.</p>
+  </form>
+</section>
+
+<style>
+.head{background:var(--g);color:#f1f7f3;padding:24px 20px 22px}
+.hi{color:#b9cfc3;font-size:14px;margin-top:18px}
+.head h2{font-size:26px;margin-top:4px;font-weight:800}
+.ringRow{display:flex;align-items:center;gap:18px;margin-top:18px}
+.ring{width:96px;height:96px;flex:none}
+.ring .bg{stroke:#ffffff22}.ring .fg{stroke:var(--lime);transition:stroke-dashoffset .5s}
+.ring text{fill:#fff;font-family:Unbounded;font-size:20px;font-weight:800}
+.ringRow p{margin:0;color:#cfe0d6;font-size:15px}
+.ringRow strong{color:var(--lime)}
+main{flex:1;padding:18px 16px 96px}
+.pane h3{font-size:14px;color:var(--mute);font-weight:600;margin:6px 4px 10px}
+.habit{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:12px 12px 12px 16px;margin-bottom:10px;border:1.5px solid transparent;transition:border-color .2s}
+.habit.done{border-color:var(--lime)}
+.habit .t{flex:1}
+.habit .n{font-weight:600}
+.habit .s{font-size:13px;color:var(--mute)}
+.chk{width:44px;height:44px;border-radius:14px;background:var(--bg);color:var(--mute);font-size:20px;font-weight:700;flex:none}
+.done .chk{background:var(--lime);color:var(--g)}
+.x{background:none;color:var(--mute);width:36px;height:44px;font-size:20px;flex:none}
+.add{display:flex;gap:8px;margin-top:6px}
+.add input{flex:1}
+.add .btn{width:auto;margin:0;padding:0 18px}
+.empty{color:var(--mute);text-align:center;padding:24px}
+.bars{background:var(--card);border-radius:20px;padding:18px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:220px}
+.bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:12px;color:var(--mute)}
+.bar i{display:block;width:100%;max-width:30px;border-radius:8px;background:var(--g);min-height:4px}
+.bar.today i{background:var(--lime)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bar i{background:#2f6f57}}
+:root[data-theme=dark] .bar i{background:#2f6f57}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.kpi{background:var(--card);border-radius:18px;padding:16px}
+.kpi .num{font-size:28px;font-weight:800}
+.kpi span{font-size:13px;color:var(--mute)}
+.prof{background:var(--card);border-radius:20px;padding:20px;display:flex;gap:14px;align-items:center}
+.ava{width:56px;height:56px;border-radius:18px;background:var(--lime);color:var(--g);display:grid;place-items:center;font-family:Unbounded;font-weight:800;font-size:22px;flex:none}
+.prof .s{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.row{background:var(--card);border-radius:16px;padding:6px 16px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;min-height:56px}
+.ghost{width:100%;background:var(--card);color:var(--ink);font-weight:600;padding:14px;border-radius:14px;margin-top:10px;min-height:50px}
+.danger{color:var(--err)}
+nav{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 8px max(8px,env(safe-area-inset-bottom))}
+nav button{background:none;color:var(--mute);padding:8px;border-radius:12px;font-size:13px;font-weight:600;min-height:52px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
+nav button.on{color:var(--ink);background:var(--bg)}
+.dlg{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:20px;z-index:9}
+.dlg div{background:var(--card);border-radius:22px;padding:22px;max-width:340px;width:100%}
+.dlg p{margin:0 0 14px}
+.dlg .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dlg .btns button{margin:0}
+</style>
+<section id="appView" hidden style="flex:1;display:flex;flex-direction:column">
+  <div class="head">
+    <div class="top"><div class="logo">kro<b>ky</b></div><div class="lang" id="langB"></div></div>
+    <div class="hi" id="hi"></div>
+    <h2 id="paneTitle"></h2>
+    <div class="ringRow" id="ringRow">
+      <svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42" stroke-width="10" fill="none"/><circle class="fg" id="ringFg" cx="50" cy="50" r="42" stroke-width="10" fill="none" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="263.9" stroke-dashoffset="263.9"/><text x="50" y="57" text-anchor="middle" id="ringTxt">0%</text></svg>
+      <p id="ringP"></p>
+    </div>
+  </div>
+  <main>
+    <div class="pane" id="pToday">
+      <h3 data-t="list">Звички на сьогодні</h3>
+      <div id="habits"></div>
+      <form class="add" id="addForm"><input id="fHabit" maxlength="40" data-tp="ph"><button class="btn" data-t="add">Додати</button></form>
+    </div>
+    <div class="pane" id="pStats" hidden>
+      <h3 data-t="week">Останні 7 днів</h3>
+      <div class="bars" id="bars"></div>
+      <div class="kpis">
+        <div class="kpi"><div class="num" id="kBest">0</div><span data-t="best">найдовша серія, днів</span></div>
+        <div class="kpi"><div class="num" id="kTotal">0</div><span data-t="total">виконань за тиждень</span></div>
+      </div>
+    </div>
+    <div class="pane" id="pProfile" hidden>
+      <div class="prof"><div class="ava" id="ava"></div><div><div class="n" id="pName" style="font-weight:600"></div><div class="s" id="pEmail"></div></div></div>
+      <div class="row"><span data-t="since">У Kroky з</span><span id="pSince"></span></div>
+      <button class="ghost" id="logout" data-t="logout">Вийти</button>
+      <button class="ghost danger" id="delAcc" data-t="del">Видалити акаунт і дані</button>
+      <p class="note" id="store"></p>
+    </div>
+  </main>
+  <nav>
+    <button class="on" data-p="pToday"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg><span data-t="today">Сьогодні</span></button>
+    <button data-p="pStats"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-9"/></svg><span data-t="stats">Статистика</span></button>
+    <button data-p="pProfile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span data-t="profile">Профіль</span></button>
+  </nav>
+</section>
+
+<div class="dlg" id="dlg" hidden><div><p data-t="confirm">Видалити акаунт і всі дані? Це не можна скасувати.</p><div class="btns"><button class="ghost" id="dNo" data-t="cancel">Скасувати</button><button class="btn" id="dYes" style="background:var(--err);color:#fff" data-t="delShort">Видалити</button></div></div></div>
+
+</div>
+
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const T={
+uk:{heroT:"Маленькі кроки щодня",heroP:"Відмічайте звички, тримайте серію і дивіться, як росте прогрес.",signup:"Реєстрація",login:"Вхід",name:"Ім'я",email:"Email",pass:"Пароль",create:"Створити акаунт",enter:"Увійти",demo:"Демо: дані зберігаються лише у вашому браузері, пароль — у вигляді хешу.",list:"Звички на сьогодні",add:"Додати",ph:"Нова звичка, напр. «Зарядка»",week:"Останні 7 днів",best:"найдовша серія, днів",total:"виконань за тиждень",since:"У Kroky з",logout:"Вийти",del:"Видалити акаунт і дані",demoBtn:"Демо-вхід без реєстрації",testAcc:"Тестовий акаунт",confirm:"Видалити акаунт і всі дані? Це не можна скасувати.",cancel:"Скасувати",delShort:"Видалити",today:"Сьогодні",stats:"Статистика",profile:"Профіль",hi:n=>`Привіт, ${n} 👋`,tToday:"Ваш день",tStats:"Прогрес",tProfile:"Профіль",ringP:(d,a)=>`Виконано <strong>${d} з ${a}</strong>. ${d===a&&a?"Ідеальний день!":"Ще трохи — і день закрито."}`,streak:n=>n?`Серія: ${n} дн.`:"Почніть серію сьогодні",empty:"Додайте першу звичку нижче",eName:"Вкажіть ім'я",eEmail:"Некоректний email",ePass:"Пароль — мінімум 6 символів",eExists:"Такий email уже зареєстровано",eLogin:"Невірний email або пароль",days:["Нд","Пн","Вт","Ср","Чт","Пт","Сб"],defs:["Випити 2 л води","Прогулянка 30 хв","Читання 20 хв"]},
+en:{heroT:"Small steps every day",heroP:"Tick off habits, keep your streak and watch your progress grow.",signup:"Sign up",login:"Log in",name:"Name",email:"Email",pass:"Password",create:"Create account",enter:"Log in",demo:"Demo: data stays in your browser only, the password is stored as a hash.",list:"Today's habits",add:"Add",ph:"New habit, e.g. “Workout”",week:"Last 7 days",best:"longest streak, days",total:"check-ins this week",since:"On Kroky since",logout:"Log out",del:"Delete account and data",demoBtn:"Try the demo without signing up",testAcc:"Test account",confirm:"Delete your account and all data? This can't be undone.",cancel:"Cancel",delShort:"Delete",today:"Today",stats:"Stats",profile:"Profile",hi:n=>`Hi, ${n} 👋`,tToday:"Your day",tStats:"Progress",tProfile:"Profile",ringP:(d,a)=>`Done <strong>${d} of ${a}</strong>. ${d===a&&a?"Perfect day!":"A little more to close the day."}`,streak:n=>n?`Streak: ${n} days`:"Start a streak today",empty:"Add your first habit below",eName:"Enter your name",eEmail:"Invalid email",ePass:"Password needs 6+ characters",eExists:"This email is already registered",eLogin:"Wrong email or password",days:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],defs:["Drink 2 L of water","Walk 30 min","Read 20 min"]}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mem={};
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}};
+const save=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let lang=load("kroky_lang",(navigator.language||"uk").startsWith("uk")?"uk":"en");
+let users=load("kroky_users",{}),me=load("kroky_session",null),mode="up",pane="pToday";
+const t=k=>T[lang][k];
+const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return d};
+const today=()=>dkey(new Date());
+async function hash(p,salt){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=0;for(const c of salt+p)h=(h*31+c.charCodeAt(0))|0;return"x"+h}}
+const persist=()=>{const l={};for(const k in users)if(!users[k].cloud)l[k]=users[k];save("kroky_users",l);sync()};
+const user=()=>users[me];
+function streak(h){let n=0,i=h.log[today()]?0:1;while(h.log[dkey(ago(i))]){n++;i++}return n}
+function best(h){const ks=Object.keys(h.log).sort();let b=0,c=0,prev=null;for(const k of ks){const d=new Date(k+"T00:00");c=prev&&(d-prev)/864e5<1.5?c+1:1;b=Math.max(b,c);prev=d}return b}
+
+function langBtns(){for(const id of["langA","langB"])$(id).innerHTML=["uk","en"].map(l=>`<button type="button" data-l="${l}" class="${l===lang?"on":""}">${l==="uk"?"UA":"EN"}</button>`).join("")}
+function i18n(){document.documentElement.lang=lang;document.querySelectorAll("[data-t]").forEach(e=>{const v=t(e.dataset.t);if(typeof v==="string")e.textContent=v});$("fHabit").placeholder=t("ph");$("authBtn").textContent=mode==="up"?t("create"):t("enter");langBtns()}
+
+function setMode(m){mode=m;$("tabUp").classList.toggle("on",m==="up");$("tabIn").classList.toggle("on",m==="in");$("nameWrap").hidden=m==="in";$("fPass").autocomplete=m==="up"?"new-password":"current-password";$("authErr").textContent="";i18n()}
+
+async function submitAuth(e){e.preventDefault();const name=$("fName").value.trim(),email=$("fEmail").value.trim().toLowerCase(),pass=$("fPass").value,err=$("authErr");
+if(mode==="up"&&!name)return err.textContent=t("eName");
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return err.textContent=t("eEmail");
+if(pass.length<6)return err.textContent=t("ePass");
+if(sb)return cloudAuth(name,email,pass,err);
+if(mode==="up"){if(users[email])return err.textContent=t("eExists");const salt=Math.random().toString(36).slice(2);users[email]={name,salt,hash:await hash(pass,salt),since:today(),habits:t("defs").map((n,i)=>({id:Date.now()+i,name:n,log:{}}))};persist()}
+else{const u=users[email];if(!u||u.hash!==await hash(pass,u.salt))return err.textContent=t("eLogin")}
+me=email;save("kroky_session",me);$("authForm").reset();render()}
+
+function render(){i18n();const logged=me&&users[me];$("authView").hidden=!!logged;$("appView").hidden=!logged;if(!logged)return;
+const u=user(),hs=u.habits,d=hs.filter(h=>h.log[today()]).length,a=hs.length,p=a?Math.round(d/a*100):0;
+$("hi").textContent=t("hi")(u.name);$("paneTitle").textContent=t({pToday:"tToday",pStats:"tStats",pProfile:"tProfile"}[pane]);
+$("ringRow").hidden=pane!=="pToday";$("ringFg").style.strokeDashoffset=263.9*(1-p/100);$("ringTxt").textContent=p+"%";$("ringP").innerHTML=t("ringP")(d,a);
+$("habits").innerHTML=a?hs.map(h=>{const on=!!h.log[today()];return`<div class="habit ${on?"done":""}"><button class="chk" data-c="${h.id}" aria-label="${esc(h.name)}" aria-pressed="${on}">${on?"✓":""}</button><div class="t"><div class="n">${esc(h.name)}</div><div class="s">${t("streak")(streak(h))}</div></div><button class="x" data-x="${h.id}" aria-label="×">×</button></div>`}).join(""):`<div class="empty">${t("empty")}</div>`;
+let tot=0;$("bars").innerHTML=[6,5,4,3,2,1,0].map(i=>{const k=dkey(ago(i)),c=hs.filter(h=>h.log[k]).length;tot+=c;const pc=a?c/a*100:0;return`<div class="bar ${i?"":"today"}"><span>${c}</span><i style="height:${Math.max(pc,3)}%"></i><span>${t("days")[ago(i).getDay()]}</span></div>`}).join("");
+$("kTotal").textContent=tot;$("kBest").textContent=Math.max(0,...hs.map(best));
+$("ava").textContent=u.name[0].toUpperCase();$("pName").textContent=u.name;$("pEmail").textContent=me;$("pSince").textContent=new Date(u.since+"T00:00").toLocaleDateString(lang==="uk"?"uk-UA":"en-GB",{day:"numeric",month:"long",year:"numeric"});
+document.querySelectorAll(".pane").forEach(x=>x.hidden=x.id!==pane);document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===pane))}
+
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+if(b.dataset.l){lang=b.dataset.l;save("kroky_lang",lang);render()}
+else if(b.dataset.c){const h=user().habits.find(x=>x.id==b.dataset.c);if(h.log[today()])delete h.log[today()];else h.log[today()]=true;persist();render()}
+else if(b.dataset.x){user().habits=user().habits.filter(x=>x.id!=b.dataset.x);persist();render()}
+else if(b.dataset.p){pane=b.dataset.p;render()}});
+$("tabUp").onclick=()=>setMode("up");$("tabIn").onclick=()=>setMode("in");
+$("authForm").addEventListener("submit",submitAuth);
+$("addForm").addEventListener("submit",e=>{e.preventDefault();const v=$("fHabit").value.trim();if(!v)return;user().habits.push({id:Date.now(),name:v,log:{}});$("fHabit").value="";persist();render()});
+$("logout").onclick=()=>{if(users[me]&&users[me].cloud){sb.auth.signOut();delete users[me];cloudId=null}me=null;save("kroky_session",null);pane="pToday";setMode("in");render()};
+$("delAcc").onclick=()=>$("dlg").hidden=false;$("dNo").onclick=()=>$("dlg").hidden=true;
+$("dYes").onclick=()=>{if(users[me]&&users[me].cloud){sb.rpc("delete_user").then(()=>sb.auth.signOut());cloudId=null}delete users[me];persist();me=null;save("kroky_session",null);$("dlg").hidden=true;pane="pToday";setMode("up");render()};
+addEventListener("keydown",e=>{if(e.key==="Escape")$("dlg").hidden=true});
+const DEMO="demo@kroky.app";
+async function seedDemo(){if(users[DEMO])return;const names=lang==="uk"?["Випити 2 л води","Прогулянка 30 хв","Читання 20 хв","Без телефону після 23:00","Англійська 15 хв"]:["Drink 2 L of water","Walk 30 min","Read 20 min","No phone after 11 pm","Spanish 15 min"],rate=[.9,.75,.6,.45,.7];let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+users[DEMO]={name:"Demo",salt:"demo",hash:await hash("demo1234","demo"),since:dkey(ago(40)),habits:names.map((n,i)=>{const log={};for(let d=1;d<40;d++)if(rnd()<rate[i])log[dkey(ago(d))]=true;if(i<2)log[today()]=true;return{id:1e12+i,name:n,log}})};persist()}
+$("demoBtn").onclick=async()=>{await seedDemo();me=DEMO;save("kroky_session",me);render()};
+seedDemo();setMode("up");render();
+
+var sb=null,cloudId=null,syncT=0;{const cfg=window.APP_CONFIG||{};if(cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase)sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey)}
+const APP="kroky";
+const CL={uk:{conf:"Майже готово! Підтвердіть email за посиланням у листі й увійдіть.",cNote:"Акаунти зберігаються в хмарній базі. Демо-вхід працює лише у браузері.",sCloud:"Дані синхронізуються з хмарною базою",sLocal:"Дані зберігаються лише в цьому браузері",net:"Немає з'єднання з сервером, спробуйте ще раз"},en:{conf:"Almost done! Confirm your email via the link we sent, then log in.",cNote:"Accounts are stored in a cloud database. The demo login works in the browser only.",sCloud:"Data syncs with the cloud database",sLocal:"Data is stored in this browser only",net:"Can't reach the server, please try again"}};
+const cl=k=>CL[lang][k];
+function fresh(name){return {name,since:today(),habits:t("defs").map((n,i)=>({id:Date.now()+i,name:n,log:{}}))}}
+function strip(u){const{cloud,...r}=u;return r}
+function sync(){if(!sb||!cloudId||!users[me]||!users[me].cloud)return;clearTimeout(syncT);const uid=cloudId,d=strip(users[me]);syncT=setTimeout(()=>sb.from("app_data").upsert({user_id:uid,app:APP,data:d,updated_at:new Date().toISOString()},{onConflict:"user_id,app"}).then(({error})=>{if(error)console.warn(error)}),400)}
+async function loadCloud(u){const{data,error}=await sb.from("app_data").select("data").eq("app",APP).eq("user_id",u.id).maybeSingle();if(error)throw error;const email=u.email.toLowerCase();cloudId=u.id;users[email]=data?{...data.data,cloud:true}:{...fresh((u.user_metadata&&u.user_metadata.name)||email.split("@")[0]),cloud:true};me=email;if(!data)sync()}
+async function cloudAuth(name,email,pass,err){try{if(mode==="up"){const{data,error}=await sb.auth.signUp({email,password:pass,options:{data:{name}}});if(error)return err.textContent=error.message;if(!data.session){setMode("in");$("fEmail").value=email;err.textContent=cl("conf");return}await loadCloud(data.user)}else{const{data,error}=await sb.auth.signInWithPassword({email,password:pass});if(error)return err.textContent=t("eLogin");await loadCloud(data.user)}$("authForm").reset();render()}catch(x){console.warn(x);err.textContent=cl("net")}}
+const baseRender=render;render=function(){baseRender();const n=document.querySelector('[data-t="demo"]');if(n&&sb)n.textContent=cl("cNote");const s=$("store");if(s)s.textContent=users[me]&&users[me].cloud?cl("sCloud"):cl("sLocal")};
+render();
+if(sb)sb.auth.getSession().then(async({data})=>{if(data.session){try{await loadCloud(data.session.user);render()}catch(x){console.warn(x)}}});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

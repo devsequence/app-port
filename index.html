@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobile app demos — Bohdan Slipak</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f1,#0f0f0e);--card:light-dark(#fff,#1b1b19);--ink:light-dark(#151513,#f1f1ec);--mute:light-dark(#66665f,#a3a39a)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:56px 20px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0;font-weight:800}
+p.lead{color:var(--mute);max-width:56ch;margin:14px 0 36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--card);border-radius:24px;overflow:hidden;transition:transform .2s}
+a.card:hover{transform:translateY(-4px)}
+.top{padding:28px 24px;color:#fff;font-weight:800;font-size:26px}
+.body{padding:18px 24px 24px}
+.body p{margin:0;color:var(--mute);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.tags span{font-size:13px;background:var(--bg);padding:4px 10px;border-radius:99px}
+footer{margin-top:40px;color:var(--mute);font-size:14px}
+footer a{color:inherit}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Mobile app demos</h1>
+<p class="lead">Mobile-first web app demos: sign-up and log-in, personal data, statistics and a two-language interface (UA / EN).</p>
+<div class="grid">
+  <a class="card" href="forma/"><div class="top" style="background:#16181c">FOR<span style="color:#e02d3c">MA</span></div><div class="body"><p>Gym and nutrition app: calorie and macro targets from age, weight and goal, weekly workout program, workout mode with sets and weights, food diary, weight progress.</p><div class="tags"><span>Auth</span><span>Calculations</span><span>Workout log</span><span>i18n</span></div></div></a>
+  <a class="card" href="kopiyka/"><div class="top" style="background:#f2541b">kopi<span style="color:#ffd23f">yka</span></div><div class="body"><p>Personal finance: expenses and income across cards, balances, monthly budget, day-by-day accordions, analytics, demo bank connection.</p><div class="tags"><span>Auth</span><span>Budgets</span><span>Charts</span><span>i18n</span></div></div></a>
+</div>
+<footer>Bohdan Slipak · <a href="https://slipakdev.site">slipakdev.site</a></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forma — тренування і харчування</title>
+<meta name="claude:search" content="Forma is a mobile-first gym and nutrition web app with sign-up and log-in. A person enters age, weight, height and goal, gets a daily calorie and macro target, a weekly workout program, a workout mode with sets and weights, a food diary and weight progress charts. Bold red and charcoal sporty design, dropdown menu, Ukrainian and English. Similar to MyFitnessPal, Strong or Fitbod.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f4,#0d0e10);--card:light-dark(#fff,#1a1c20);--ink:light-dark(#16181c,#f1f2f4);--mute:light-dark(#6a6e76,#9aa0aa);--r:#e02d3c;--dk:#16181c;--line:light-dark(#e4e5e8,#2a2d33);--ok:#1f9d6b;--p:#2a7de1;--f:#e0a800;--c:#e02d3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1;margin:0;font-weight:800;letter-spacing:.2px}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0}
+:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+.app{max-width:440px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);position:relative}
+@media(min-width:600px){.app{margin:24px auto;min-height:calc(100vh - 48px);border-radius:32px;overflow:hidden;box-shadow:0 20px 60px #0003}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.hero{background:var(--dk);color:#fff;padding:28px 24px 74px;position:relative;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1;gap:10px}
+.logo{font-family:"Barlow Condensed";font-weight:800;font-size:28px;letter-spacing:1px;text-transform:uppercase}
+.logo b{color:var(--r)}
+.lang{display:flex;background:#ffffff1a;border-radius:99px;padding:3px}
+.lang button{background:none;color:#c9ccd2;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;min-height:32px}
+.lang button.on{background:var(--r);color:#fff}
+.hero h1{font-size:48px;margin-top:34px;text-transform:uppercase;position:relative;z-index:1}
+.hero p{color:#b8bcc4;margin:12px 0 0;max-width:28ch;position:relative;z-index:1}
+.plate{position:absolute;right:-30px;bottom:-30px;width:170px;height:170px}
+.auth{background:var(--card);margin:-42px 16px 24px;border-radius:24px;padding:20px;position:relative;box-shadow:0 10px 30px #0001}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:14px;padding:4px;margin-bottom:18px}
+.tabs button{background:none;color:var(--mute);padding:10px;border-radius:11px;font-weight:600;min-height:44px}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px #0001}
+label{display:block;font-size:14px;font-weight:500;margin:12px 0 6px}
+input,select{width:100%;font-size:16px;padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus,select:focus{border-color:var(--r);outline:none;box-shadow:0 0 0 3px #e02d3c33}
+.err{color:var(--r);font-size:13px;min-height:18px;margin-top:4px}
+.btn{width:100%;background:var(--r);color:#fff;font-weight:600;padding:14px;border-radius:14px;margin-top:10px;min-height:50px}
+.btn.dk{background:var(--ink);color:var(--bg)}
+.note{font-size:13px;color:var(--mute);text-align:center;margin:14px 0 0}
+</style>
+<section id="authView">
+  <div class="hero">
+    <div class="top"><div class="logo">for<b>ma</b></div><div class="lang" id="langA"></div></div>
+    <h1 data-t="heroT">Тренуйся з планом</h1>
+    <p data-t="heroP">Програма тренувань, калорії й прогрес — розраховані під ваше тіло та ціль.</p>
+    <svg class="plate" viewBox="0 0 170 170" aria-hidden="true"><circle cx="85" cy="85" r="80" fill="#e02d3c"/><circle cx="85" cy="85" r="58" fill="none" stroke="#16181c" stroke-width="6" opacity=".35"/><circle cx="85" cy="85" r="16" fill="#16181c"/></svg>
+  </div>
+  <form class="auth" id="authForm" novalidate>
+    <div class="tabs">
+      <button type="button" id="tabUp" class="on" data-t="signup">Реєстрація</button>
+      <button type="button" id="tabIn" data-t="login">Вхід</button>
+    </div>
+    <div id="nameWrap"><label for="fName" data-t="name">Ім'я</label><input id="fName" autocomplete="name"></div>
+    <label for="fEmail" data-t="email">Email</label>
+    <input id="fEmail" type="email" autocomplete="email" inputmode="email">
+    <label for="fPass" data-t="pass">Пароль</label>
+    <input id="fPass" type="password" autocomplete="new-password">
+    <div class="err" id="authErr" role="alert"></div>
+    <button class="btn" id="authBtn">Створити акаунт</button>
+    <button type="button" class="btn dk" id="demoBtn" data-t="demoBtn">Демо-вхід без реєстрації</button>
+    <p class="note"><span data-t="testAcc">Тестовий акаунт</span>: demo@forma.app / demo1234</p>
+  </form>
+</section>
+
+<style>
+.head{background:var(--dk);color:#fff;padding:18px 20px 22px;position:relative}
+.menuBtn{background:#ffffff1a;color:#fff;border-radius:14px;min-height:44px;padding:0 14px;display:flex;align-items:center;gap:8px;font-weight:600}
+.menuBtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2}
+.menu{position:absolute;right:16px;top:70px;background:var(--card);color:var(--ink);border-radius:20px;box-shadow:0 18px 50px #0005;padding:8px;width:240px;z-index:20}
+.menu button{display:flex;width:100%;align-items:center;gap:12px;background:none;color:var(--ink);padding:12px;border-radius:12px;font-weight:500;min-height:46px;text-align:start}
+.menu button.on{background:var(--bg);font-weight:600}
+.menu button i{width:10px;height:10px;border-radius:3px;background:var(--line);flex:none}
+.menu button.on i{background:var(--r)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.menu .lang{background:var(--bg);margin:4px 8px 6px}
+.menu .lang button{color:var(--mute);min-height:34px;padding:6px 12px;justify-content:center}
+.menu .lang button.on{background:var(--r);color:#fff}
+.hi{color:#b8bcc4;font-size:14px;margin-top:16px}
+.ht{font-size:34px;margin-top:4px;text-transform:uppercase}
+main{flex:1;padding:16px 16px 40px}
+h3{font-size:14px;color:var(--mute);font-weight:600;margin:18px 4px 8px;display:flex;justify-content:space-between;align-items:center}
+h3 button{background:none;color:var(--r);font-weight:600;font-size:14px;min-height:36px}
+.card{background:var(--card);border-radius:20px;padding:18px}
+.ringRow{display:flex;gap:18px;align-items:center}
+.ring{width:120px;height:120px;flex:none}
+.ring .bg{stroke:var(--line)}.ring .fg{stroke:var(--r);transition:stroke-dashoffset .5s}
+.ring text{fill:var(--ink);font-family:"Barlow Condensed";font-weight:800}
+.mac{flex:1;display:grid;gap:10px}
+.mac .l{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.mac .l b{font-weight:600}
+.track{height:8px;background:var(--bg);border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px;transition:width .5s}
+.wcard{background:var(--r);color:#fff;border-radius:20px;padding:18px;position:relative;overflow:hidden}
+.wcard.rest{background:var(--card);color:var(--ink)}
+.wcard small{opacity:.85;font-size:13px}
+.wcard h2{font-size:30px;text-transform:uppercase;margin:6px 0 4px}
+.wcard p{margin:0;font-size:14px;opacity:.9}
+.wcard .btn{background:#fff;color:var(--r);margin-top:14px}
+.stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.st{background:var(--card);border-radius:16px;padding:12px}
+.st .num{font-size:26px}
+.st span{font-size:12px;color:var(--mute);display:block;margin-top:4px;line-height:1.3}
+details.acc{background:var(--card);border-radius:18px;margin-bottom:8px;overflow:hidden}
+details.acc summary{list-style:none;display:flex;align-items:center;padding:14px 16px;cursor:pointer;font-weight:600;min-height:56px;gap:10px}
+details.acc summary::-webkit-details-marker{display:none}
+details.acc summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin-inline-start:auto;transition:transform .2s;flex:none}
+details.acc[open] summary::after{transform:rotate(-135deg)}
+details.acc summary .r{font-size:13px;color:var(--mute);font-weight:500;white-space:nowrap}
+details.acc .in{padding:0 16px 14px}
+.dayTag{font-size:12px;font-weight:700;background:var(--bg);border-radius:8px;padding:4px 8px;text-transform:uppercase;flex:none}
+.dayTag.today{background:var(--r);color:#fff}
+.exl{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.exl:first-child{border-top:0}
+.exl span{color:var(--mute);white-space:nowrap}
+.ses{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px;border:2px solid var(--r)}
+.ses .top2{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ses h2{font-size:28px;text-transform:uppercase}
+.timer{font-family:"Barlow Condensed";font-weight:800;font-size:24px;color:var(--r)}
+.sx{padding:12px 0;border-top:1px solid var(--line)}
+.sx .n{font-weight:600}
+.sx .row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.sx .kg{width:90px;padding:9px 10px}
+.set{width:44px;height:44px;border-radius:12px;background:var(--bg);color:var(--mute);font-weight:700;font-size:14px}
+.set.on{background:var(--ok);color:#fff}
+.hist{display:flex;justify-content:space-between;gap:10px;background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.hist .s{font-size:13px;color:var(--mute)}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+.mnav button{background:var(--card);color:var(--ink);width:44px;height:44px;border-radius:14px;font-size:20px}
+.mnav b{font-weight:600}
+.meal{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.meal:first-child{border-top:0}
+.meal .t{flex:1}
+.meal .s{font-size:12px;color:var(--mute)}
+.meal b{white-space:nowrap}
+.x{background:none;color:var(--mute);width:34px;height:40px;font-size:20px;flex:none}
+.empty{color:var(--mute);text-align:center;padding:14px;font-size:14px}
+.chart{position:relative;height:160px}
+.chart svg{width:100%;height:100%;display:block;overflow:visible}
+.chart .ax{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}
+.wbars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:130px}
+.wbars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--mute)}
+.wbars i{display:block;width:100%;max-width:26px;border-radius:6px;background:var(--line);min-height:3px}
+.wbars .cur i{background:var(--r)}
+.inl{display:flex;gap:8px;margin-top:10px}
+.inl input{flex:1}
+.inl .btn{width:auto;margin:0;padding:0 18px}
+.ghost{width:100%;background:var(--card);color:var(--ink);font-weight:600;padding:14px;border-radius:14px;margin-top:10px;min-height:50px}
+.danger{color:var(--r)}
+.ok{font-size:13px;color:var(--mute);min-height:18px;margin-top:6px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g2 label{margin-top:10px}
+.disc{font-size:12px;color:var(--mute);margin:10px 4px 0}
+.prof{display:flex;gap:14px;align-items:center}
+.ava{width:56px;height:56px;border-radius:18px;background:var(--r);color:#fff;display:grid;place-items:center;font-family:"Barlow Condensed";font-weight:800;font-size:28px;flex:none}
+.prof .s{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.setupHead{background:var(--dk);color:#fff;padding:28px 24px}
+.setupHead h1{font-size:40px;text-transform:uppercase;margin-top:20px}
+.setupHead p{color:#b8bcc4;margin:10px 0 0}
+.sheet{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.sheet form,.sheet .box2{background:var(--card);border-radius:24px 24px 0 0;padding:22px 20px max(22px,env(safe-area-inset-bottom));width:100%;max-width:440px;max-height:92vh;overflow:auto}
+.sheet h2{font-size:28px;text-transform:uppercase}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:8px 12px;border-radius:99px;background:var(--bg);color:var(--ink);font-weight:500;font-size:13px;min-height:38px;border:1.5px solid transparent}
+.chips button.on{border-color:var(--ink);font-weight:600}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.g4 label{font-size:12px;margin:10px 0 4px}
+.g4 input{padding:11px 8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two button{margin-top:14px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-radius:14px;padding:4px;gap:4px}
+.seg button{background:none;color:var(--mute);border-radius:11px;min-height:40px;font-weight:600;font-size:13px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+</style>
+<section id="setupView" hidden>
+  <div class="setupHead"><div class="logo">for<b>ma</b></div><h1 data-t="setupT">Розкажіть про себе</h1><p data-t="setupP">Розрахуємо норму калорій і складемо програму тренувань.</p></div>
+  <main><form class="card" id="setupForm" novalidate></form><p class="disc" data-t="disc">Розрахунки орієнтовні й не замінюють консультацію лікаря чи тренера.</p></main>
+</section>
+
+<section id="appView" hidden style="flex:1;display:flex;flex-direction:column">
+  <div class="head">
+    <div class="top"><div class="logo">for<b>ma</b></div>
+      <button class="menuBtn" id="menuBtn" aria-expanded="false" aria-controls="menu"><span id="menuLbl"></span><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="menu" id="menu" hidden></div>
+    <div class="hi" id="hi"></div>
+    <div class="ht" id="ht"></div>
+  </div>
+  <main>
+    <div class="pane" id="pToday">
+      <div class="card ringRow">
+        <svg class="ring" viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50" stroke-width="12" fill="none"/><circle class="fg" id="ringFg" cx="60" cy="60" r="50" stroke-width="12" fill="none" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="314.2" stroke-dashoffset="314.2"/><text x="60" y="62" text-anchor="middle" font-size="30" id="ringA">0</text><text x="60" y="82" text-anchor="middle" font-size="14" id="ringB" style="fill:var(--mute)"></text></svg>
+        <div class="mac" id="macros"></div>
+      </div>
+      <h3 data-t="todayW">Тренування сьогодні</h3>
+      <div id="todayWork"></div>
+      <h3 data-t="week">Цей тиждень</h3>
+      <div class="stats3" id="weekStats"></div>
+      <h3><span data-t="foodToday">Харчування сьогодні</span><button data-go="pFood" data-t="open">Відкрити</button></h3>
+      <div class="card" id="foodShort" style="padding:8px 16px"></div>
+    </div>
+    <div class="pane" id="pTrain" hidden>
+      <div id="session"></div>
+      <h3 data-t="program">Ваша програма</h3>
+      <div id="program"></div>
+      <h3 data-t="history">Історія тренувань</h3>
+      <div id="history"></div>
+    </div>
+    <div class="pane" id="pFood" hidden>
+      <div class="mnav"><button data-fd="-1" aria-label="‹">‹</button><b id="fdLabel"></b><button data-fd="1" aria-label="›">›</button></div>
+      <div class="card" id="foodSum"></div>
+      <div id="meals" style="margin-top:12px"></div>
+      <button class="btn" id="addFood" data-t="addFood">Додати їжу</button>
+    </div>
+    <div class="pane" id="pProg" hidden>
+      <div class="stats3" id="bodyStats"></div>
+      <h3 data-t="weightT">Вага</h3>
+      <div class="card"><div class="chart" id="wChart"></div><form class="inl" id="wForm"><input id="fW" type="number" inputmode="decimal" step="0.1" data-tp="wPh"><button class="btn" data-t="save">Записати</button></form></div>
+      <h3 data-t="perWeek">Тренувань на тиждень</h3>
+      <div class="card"><div class="wbars" id="wBars"></div></div>
+    </div>
+    <div class="pane" id="pProfile" hidden>
+      <div class="card prof"><div class="ava" id="ava"></div><div><div id="pName" style="font-weight:600"></div><div class="s" id="pEmail"></div></div></div>
+      <h3 data-t="params">Параметри</h3>
+      <form class="card" id="profForm" novalidate></form>
+      <p class="disc" data-t="disc">Розрахунки орієнтовні й не замінюють консультацію лікаря чи тренера.</p>
+      <button class="ghost" id="logout" data-t="logout">Вийти</button>
+      <button class="ghost danger" id="delAcc" data-t="del">Видалити акаунт і дані</button>
+      <p class="note" id="store"></p>
+    </div>
+  </main>
+</section>
+
+<div class="sheet" id="foodSheet" hidden>
+  <form id="foodForm" novalidate>
+    <h2 data-t="addFood">Додати їжу</h2>
+    <div class="seg" id="mealSeg" style="margin-top:14px"></div>
+    <label data-t="quick">Швидкий вибір</label>
+    <div class="chips" id="presets"></div>
+    <label for="fFN" data-t="dish">Страва</label>
+    <input id="fFN" maxlength="40">
+    <div class="g4">
+      <div><label for="fK" data-t="kcalS">Ккал</label><input id="fK" type="number" inputmode="numeric" min="0"></div>
+      <div><label for="fP" data-t="pS">Білки</label><input id="fP" type="number" inputmode="numeric" min="0"></div>
+      <div><label for="fF" data-t="fS">Жири</label><input id="fF" type="number" inputmode="numeric" min="0"></div>
+      <div><label for="fC" data-t="cS">Вуглев.</label><input id="fC" type="number" inputmode="numeric" min="0"></div>
+    </div>
+    <div class="err" id="foodErr" role="alert"></div>
+    <div class="two"><button type="button" class="ghost" data-close style="background:var(--bg)" data-t="cancel">Скасувати</button><button class="btn" data-t="add">Додати</button></div>
+  </form>
+</div>
+<div class="sheet" id="dlg" hidden><div class="box2"><p data-t="confirm">Видалити акаунт і всі дані? Це не можна скасувати.</p><div class="two"><button class="ghost" data-close style="background:var(--bg)" data-t="cancel">Скасувати</button><button class="btn" id="dYes" data-t="delShort">Видалити</button></div></div></div>
+
+</div>
+
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const EX={squat:["Присідання зі штангою","Barbell squat"],bench:["Жим лежачи","Bench press"],row:["Тяга штанги в нахилі","Barbell row"],ohp:["Жим стоячи","Overhead press"],dbpress:["Жим гантелей сидячи","Seated dumbbell press"],plank:["Планка","Plank"],dead:["Станова тяга","Deadlift"],incline:["Жим під кутом","Incline press"],pullup:["Підтягування","Pull-ups"],lunge:["Випади з гантелями","Dumbbell lunges"],crunch:["Скручування","Crunches"],legpress:["Жим ногами","Leg press"],dips:["Віджимання на брусах","Dips"],lat:["Тяга верхнього блока","Lat pulldown"],raise:["Махи гантелями в сторони","Lateral raises"],curl:["Згинання на біцепс","Biceps curl"],french:["Французький жим","Skull crushers"],rdl:["Румунська тяга","Romanian deadlift"],legcurl:["Згинання ніг у тренажері","Leg curl"],calf:["Підйоми на литки","Calf raises"]};
+const TIME=new Set(["plank"]),BW=new Set(["plank","pullup","crunch","dips"]);
+const DAYS={A:{n:["Все тіло A","Full body A"],x:[["squat",3,8],["bench",3,8],["row",3,10],["dbpress",3,10],["plank",3,45]]},B:{n:["Все тіло B","Full body B"],x:[["dead",3,5],["incline",3,10],["pullup",3,8],["lunge",3,12],["crunch",3,15]]},C:{n:["Все тіло C","Full body C"],x:[["legpress",3,12],["dips",3,10],["lat",3,12],["raise",3,15],["curl",3,12]]},
+U:{n:["Верх тіла","Upper body"],x:[["bench",4,8],["row",4,8],["ohp",3,10],["lat",3,12],["curl",3,12],["french",3,12]]},L:{n:["Низ тіла","Lower body"],x:[["squat",4,8],["rdl",3,10],["legpress",3,12],["legcurl",3,12],["calf",4,15],["plank",3,45]]},
+P:{n:["Жими","Push"],x:[["bench",4,8],["ohp",3,10],["incline",3,10],["raise",3,15],["french",3,12]]},PL:{n:["Тяги","Pull"],x:[["dead",3,5],["pullup",3,8],["row",3,10],["lat",3,12],["curl",3,12]]},LG:{n:["Ноги","Legs"],x:[["squat",4,8],["rdl",3,10],["lunge",3,12],["legpress",3,12],["calf",4,15]]}};
+const PROG={3:["A","B","C"],4:["U","L","U","L"],5:["P","PL","LG","U","L"]},SCHED={3:[1,3,5],4:[1,2,4,5],5:[1,2,3,4,5]};
+const ACT=[1.2,1.375,1.55,1.725];
+const VIEWS=["pToday","pTrain","pFood","pProg","pProfile"];
+const MEALS=["b","l","d","s"];
+const T={
+uk:{heroT:"Тренуйся з планом",heroP:"Програма тренувань, калорії й прогрес — розраховані під ваше тіло та ціль.",signup:"Реєстрація",login:"Вхід",name:"Ім'я",email:"Email",pass:"Пароль",create:"Створити акаунт",enter:"Увійти",demo:"Демо: дані зберігаються лише у вашому браузері, пароль — у вигляді хешу.",demoBtn:"Демо-вхід без реєстрації",testAcc:"Тестовий акаунт",
+setupT:"Розкажіть про себе",setupP:"Розрахуємо норму калорій і складемо програму тренувань.",disc:"Розрахунки орієнтовні й не замінюють консультацію лікаря чи тренера.",
+views:{pToday:"Сьогодні",pTrain:"Тренування",pFood:"Харчування",pProg:"Прогрес",pProfile:"Профіль"},todayW:"Тренування сьогодні",week:"Цей тиждень",foodToday:"Харчування сьогодні",open:"Відкрити",program:"Ваша програма",history:"Історія тренувань",addFood:"Додати їжу",weightT:"Вага",perWeek:"Тренувань на тиждень",params:"Параметри",save:"Записати",logout:"Вийти",del:"Видалити акаунт і дані",confirm:"Видалити акаунт і всі дані? Це не можна скасувати.",delShort:"Видалити",cancel:"Скасувати",add:"Додати",quick:"Швидкий вибір",dish:"Страва",kcalS:"Ккал",pS:"Білки",fS:"Жири",cS:"Вуглев.",wPh:"Вага, кг",
+f:{sex:"Стать",age:"Вік",height:"Зріст, см",weight:"Вага, кг",act:"Активність поза залом",goal:"Ціль",days:"Тренувань на тиждень",go:"Розрахувати план",upd:"Оновити план",saved:"План оновлено"},sexO:["Чоловіча","Жіноча"],actO:["Мінімальна (сидяча робота)","Невисока (1–3 км пішки)","Середня (на ногах пів дня)","Висока (фізична робота)"],goalO:["Схуднути","Підтримувати форму","Набрати м'язи"],daysO:d=>`${d} дні`,
+eName:"Вкажіть ім'я",eEmail:"Некоректний email",ePass:"Пароль — мінімум 6 символів",eExists:"Такий email уже зареєстровано",eLogin:"Невірний email або пароль",eProf:"Перевірте вік (14–90), зріст (120–230) і вагу (35–250)",eFood:"Вкажіть назву й калорії",
+hi:n=>`Привіт, ${n} 💪`,goalH:["Мета: схуднення","Мета: підтримка форми","Мета: набір маси"],kcalLeft:(l)=>l>=0?`ще ${l} ккал`:`+${-l} ккал`,of:"з",prot:"Білки",fat:"Жири",carb:"Вуглеводи",g:"г",
+rest:"День відпочинку",restP:"Відновлення теж частина прогресу. Прогулянка й розтяжка — гарна ідея.",next:"Наступне",start:"Почати тренування",cont:"Продовжити тренування",exN:n=>`${n} вправ`,min:"хв",
+wDone:"тренувань",wVol:"тонн за тиждень",wKcal:"ккал спалено",
+finish:"Завершити",cancelW:"Скасувати",kg:"кг",sets:"підх.",sec:"с",reps:"повт.",doneW:(m,v)=>`${m} хв · ${v} кг об'єму`,noHist:"Ще немає завершених тренувань. Почніть перше!",
+wd:["Нд","Пн","Вт","Ср","Чт","Пт","Сб"],today:"Сьогодні",yest:"Вчора",loc:"uk-UA",
+mealN:{b:"Сніданок",l:"Обід",d:"Вечеря",s:"Перекус"},eaten:"Спожито",target:"Норма",noMeal:"Порожньо",
+bmi:"ІМТ",bmiC:b=>b<18.5?"нижче норми":b<25?"норма":b<30?"вище норми":"значно вище норми",lost:"зміна ваги",cur:"поточна, кг",noW:"Записів ваги поки немає",
+presets:[["Вівсянка з бананом",380,12,8,64],["Омлет з 3 яєць",290,20,21,2],["Курка з рисом",560,45,12,65],["Грецький йогурт",150,15,4,12],["Протеїновий коктейль",180,30,3,8],["Салат з тунцем",320,28,16,12],["Яблуко",80,0,0,21],["Паста болоньєзе",650,32,22,78],["Сирники",420,24,18,40],["Гречка з яловичиною",520,38,16,55]]},
+en:{heroT:"Train with a plan",heroP:"A workout program, calories and progress — worked out for your body and goal.",signup:"Sign up",login:"Log in",name:"Name",email:"Email",pass:"Password",create:"Create account",enter:"Log in",demo:"Demo: data stays in your browser only, the password is stored as a hash.",demoBtn:"Try the demo without signing up",testAcc:"Test account",
+setupT:"Tell us about you",setupP:"We'll work out your calorie target and build a workout program.",disc:"Estimates only — not a substitute for advice from a doctor or coach.",
+views:{pToday:"Today",pTrain:"Workouts",pFood:"Nutrition",pProg:"Progress",pProfile:"Profile"},todayW:"Today's workout",week:"This week",foodToday:"Today's food",open:"Open",program:"Your program",history:"Workout history",addFood:"Add food",weightT:"Weight",perWeek:"Workouts per week",params:"Your details",save:"Log",logout:"Log out",del:"Delete account and data",confirm:"Delete your account and all data? This can't be undone.",delShort:"Delete",cancel:"Cancel",add:"Add",quick:"Quick pick",dish:"Food",kcalS:"Kcal",pS:"Protein",fS:"Fat",cS:"Carbs",wPh:"Weight, kg",
+f:{sex:"Sex",age:"Age",height:"Height, cm",weight:"Weight, kg",act:"Activity outside the gym",goal:"Goal",days:"Workouts per week",go:"Build my plan",upd:"Update plan",saved:"Plan updated"},sexO:["Male","Female"],actO:["Minimal (desk job)","Light (1–3 km walking)","Moderate (on your feet half the day)","High (physical work)"],goalO:["Lose fat","Stay in shape","Build muscle"],daysO:d=>`${d} days`,
+eName:"Enter your name",eEmail:"Invalid email",ePass:"Password needs 6+ characters",eExists:"This email is already registered",eLogin:"Wrong email or password",eProf:"Check age (14–90), height (120–230) and weight (35–250)",eFood:"Enter a name and calories",
+hi:n=>`Hi, ${n} 💪`,goalH:["Goal: lose fat","Goal: stay in shape","Goal: build muscle"],kcalLeft:(l)=>l>=0?`${l} kcal left`:`${-l} kcal over`,of:"of",prot:"Protein",fat:"Fat",carb:"Carbs",g:"g",
+rest:"Rest day",restP:"Recovery is part of progress too. A walk and some stretching is a good idea.",next:"Next",start:"Start workout",cont:"Continue workout",exN:n=>`${n} exercises`,min:"min",
+wDone:"workouts",wVol:"tonnes this week",wKcal:"kcal burned",
+finish:"Finish",cancelW:"Cancel",kg:"kg",sets:"sets",sec:"s",reps:"reps",doneW:(m,v)=>`${m} min · ${v} kg volume`,noHist:"No finished workouts yet. Start your first one!",
+wd:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],today:"Today",yest:"Yesterday",loc:"en-GB",
+mealN:{b:"Breakfast",l:"Lunch",d:"Dinner",s:"Snack"},eaten:"Eaten",target:"Target",noMeal:"Empty",
+bmi:"BMI",bmiC:b=>b<18.5?"below normal":b<25?"normal":b<30?"above normal":"well above normal",lost:"weight change",cur:"current, kg",noW:"No weight entries yet",
+presets:[["Oatmeal with banana",380,12,8,64],["3-egg omelette",290,20,21,2],["Chicken and rice",560,45,12,65],["Greek yoghurt",150,15,4,12],["Protein shake",180,30,3,8],["Tuna salad",320,28,16,12],["Apple",80,0,0,21],["Pasta bolognese",650,32,22,78],["Cottage cheese pancakes",420,24,18,40],["Buckwheat with beef",520,38,16,55]]}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mem={};
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}};
+const save=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let lang=load("forma_lang",(navigator.language||"uk").startsWith("uk")?"uk":"en");
+let users=load("forma_users",{}),me=load("forma_session",null),mode="up",view="pToday",fd=new Date(),meal="b",tick=0;
+const t=x=>T[lang][x];const L=()=>lang==="uk"?0:1;
+const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return d};
+const today=()=>dkey(new Date());
+let idc=0;const uid=()=>Date.now()*100+(idc++%100);
+async function hash(p,salt){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=0;for(const c of salt+p)h=(h*31+c.charCodeAt(0))|0;return"x"+h}}
+const persist=()=>{const l={};for(const x in users)if(!users[x].cloud)l[x]=users[x];save("forma_users",l);sync()};
+const user=()=>users[me];
+const nf=n=>Math.round(n).toLocaleString(t("loc"));
+
+function calc(p){const w=p.weight,bmr=10*w+6.25*p.height-5*p.age+(p.sex===0?5:-161),tdee=bmr*ACT[p.act];let kcal=p.goal===0?tdee*.85:p.goal===2?tdee*1.1:tdee;kcal=Math.max(kcal,p.sex===0?1500:1200);kcal=Math.round(kcal/10)*10;
+const pr=Math.round(w*(p.goal===0?2:1.8)),fa=Math.round(w*.9),ca=Math.max(0,Math.round((kcal-pr*4-fa*9)/4));return{bmr:Math.round(bmr),tdee:Math.round(tdee),kcal,p:pr,f:fa,c:ca}}
+function dayPlan(p,key){const d=DAYS[key];return{key,name:d.n[L()],x:d.x.map(([e,s,r])=>({e,s,r:TIME.has(e)?r:r+(p.goal===0?2:0)}))}}
+function program(p){return PROG[p.days].map((k,i)=>({...dayPlan(p,k),wd:SCHED[p.days][i],i}))}
+function todayPlan(p){const i=SCHED[p.days].indexOf(new Date().getDay());return i<0?null:program(p)[i]}
+function nextPlan(p){const pr=program(p),d=new Date().getDay();for(let k=1;k<8;k++){const w=(d+k)%7,f=pr.find(x=>x.wd===w);if(f)return{...f,inDays:k}}return pr[0]}
+function weekStart(d){const x=new Date(d);const wd=(x.getDay()+6)%7;x.setDate(x.getDate()-wd);x.setHours(0,0,0,0);return x}
+
+function langBtns(){const h=["uk","en"].map(l=>`<button type="button" data-l="${l}" class="${l===lang?"on":""}">${l==="uk"?"UA":"EN"}</button>`).join("");$("langA").innerHTML=h;return h}
+function i18n(){document.documentElement.lang=lang;document.querySelectorAll("[data-t]").forEach(e=>{const v=t(e.dataset.t);if(typeof v==="string")e.textContent=v});$("fW").placeholder=t("wPh");$("authBtn").textContent=mode==="up"?t("create"):t("enter");langBtns()}
+function setMode(m){mode=m;$("tabUp").classList.toggle("on",m==="up");$("tabIn").classList.toggle("on",m==="in");$("nameWrap").hidden=m==="in";$("fPass").autocomplete=m==="up"?"new-password":"current-password";$("authErr").textContent="";i18n()}
+function fresh(name){return{name,prof:null,logs:[],food:[],weights:[],ws:null}}
+
+async function submitAuth(e){e.preventDefault();const name=$("fName").value.trim(),email=$("fEmail").value.trim().toLowerCase(),pass=$("fPass").value,err=$("authErr");
+if(mode==="up"&&!name)return err.textContent=t("eName");
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return err.textContent=t("eEmail");
+if(pass.length<6)return err.textContent=t("ePass");
+if(sb)return cloudAuth(name,email,pass,err);
+if(mode==="up"){if(users[email])return err.textContent=t("eExists");const salt=Math.random().toString(36).slice(2);users[email]={...fresh(name),salt,hash:await hash(pass,salt)};persist()}
+else{const u=users[email];if(!u||u.hash!==await hash(pass,u.salt))return err.textContent=t("eLogin")}
+me=email;save("forma_session",me);$("authForm").reset();view="pToday";render()}
+
+function profForm(p,btn){const f=t("f"),o=(arr,v)=>arr.map((x,i)=>`<option value="${i}" ${i===v?"selected":""}>${x}</option>`).join("");p=p||{sex:0,age:28,height:178,weight:80,act:1,goal:1,days:3};
+return`<div class="g2"><div><label style="margin-top:0">${f.sex}</label><select name="sex">${o(t("sexO"),p.sex)}</select></div><div><label style="margin-top:0">${f.age}</label><input name="age" type="number" inputmode="numeric" value="${p.age}"></div><div><label>${f.height}</label><input name="height" type="number" inputmode="numeric" value="${p.height}"></div><div><label>${f.weight}</label><input name="weight" type="number" inputmode="decimal" step="0.1" value="${p.weight}"></div></div>
+<label>${f.act}</label><select name="act">${o(t("actO"),p.act)}</select><label>${f.goal}</label><select name="goal">${o(t("goalO"),p.goal)}</select><label>${f.days}</label><select name="days">${[3,4,5].map(d=>`<option value="${d}" ${d===p.days?"selected":""}>${t("daysO")(d)}</option>`).join("")}</select>
+<div class="err" role="alert"></div><button class="btn">${btn}</button><div class="ok" role="status"></div>`}
+function readProf(form){const g=n=>parseFloat(form.elements[n].value);const p={sex:+form.elements.sex.value,age:g("age"),height:g("height"),weight:g("weight"),act:+form.elements.act.value,goal:+form.elements.goal.value,days:+form.elements.days.value};
+if(!(p.age>=14&&p.age<=90&&p.height>=120&&p.height<=230&&p.weight>=35&&p.weight<=250)){form.querySelector(".err").textContent=t("eProf");return null}return p}
+
+function renderMenu(){$("menuLbl").textContent=t("views")[view];$("menu").innerHTML=VIEWS.map(v=>`<button data-go="${v}" class="${v===view?"on":""}"><i></i>${t("views")[v]}</button>`).join("")+`<hr><div class="lang">${langBtns()}</div><button data-act="logout"><i></i>${t("logout")}</button>`}
+function dayLabel(k){if(k===today())return t("today");if(k===dkey(ago(1)))return t("yest");return new Date(k+"T00:00").toLocaleDateString(t("loc"),{day:"numeric",month:"long",weekday:"short"})}
+function foodOf(d){return user().food.filter(x=>x.date===d)}
+function sumFood(list){return list.reduce((s,x)=>({k:s.k+x.kcal,p:s.p+x.p,f:s.f+x.f,c:s.c+x.c}),{k:0,p:0,f:0,c:0})}
+function macroBars(s,c){return[[t("prot"),s.p,c.p,"var(--p)"],[t("fat"),s.f,c.f,"var(--f)"],[t("carb"),s.c,c.c,"var(--c)"]].map(([n,v,m,col])=>`<div><div class="l"><b>${n}</b><span>${nf(v)} / ${nf(m)} ${t("g")}</span></div><div class="track"><i style="width:${Math.min(100,m?v/m*100:0)}%;background:${col}"></i></div></div>`).join("")}
+function exLine(x){return`<div class="exl"><b style="font-weight:500">${esc(EX[x.e][L()])}</b><span>${x.s} × ${x.r}${TIME.has(x.e)?" "+t("sec"):""}</span></div>`}
+
+function render(){i18n();const logged=me&&users[me];const u=logged?user():null;
+$("authView").hidden=!!logged;$("setupView").hidden=!(logged&&!u.prof);$("appView").hidden=!(logged&&u.prof);
+if(!logged)return;
+if(!u.prof){$("setupForm").innerHTML=profForm(null,t("f").go);return}
+const p=u.prof,c=calc(p);renderMenu();
+$("hi").textContent=t("hi")(u.name);$("ht").textContent=t("goalH")[p.goal];
+const ws=weekStart(new Date()),wk=u.logs.filter(l=>new Date(l.date+"T00:00")>=ws);
+if(view==="pToday"){const s=sumFood(foodOf(today()));$("ringFg").style.strokeDashoffset=314.2*(1-Math.min(1,s.k/c.kcal));$("ringA").textContent=nf(s.k);$("ringB").textContent=`${t("of")} ${nf(c.kcal)}`;
+$("macros").innerHTML=`<div style="font-weight:600">${t("kcalLeft")(c.kcal-Math.round(s.k))}</div>`+macroBars(s,c);
+const tp=todayPlan(p),doneToday=u.logs.some(l=>l.date===today());
+if(u.ws)$("todayWork").innerHTML=`<div class="wcard"><small>${t("todayW")}</small><h2>${esc(u.ws.name)}</h2><button class="btn" data-go="pTrain">${t("cont")}</button></div>`;
+else if(tp&&!doneToday)$("todayWork").innerHTML=`<div class="wcard"><small>${t("wd")[new Date().getDay()]} · ${t("exN")(tp.x.length)}</small><h2>${esc(tp.name)}</h2><p>${tp.x.slice(0,3).map(x=>esc(EX[x.e][L()])).join(" · ")}…</p><button class="btn" data-start="${tp.i}">${t("start")}</button></div>`;
+else{const n=nextPlan(p);$("todayWork").innerHTML=`<div class="wcard rest"><small style="color:var(--mute)">${doneToday?"✓ "+esc(u.logs.find(l=>l.date===today()).name):t("rest")}</small><h2>${t("next")}: ${esc(n.name)}</h2><p style="color:var(--mute)">${t("wd")[n.wd]}${doneToday?"":" · "+t("restP")}</p></div>`}
+const vol=wk.reduce((s,l)=>s+l.vol,0),kc=wk.reduce((s,l)=>s+l.kcal,0);
+$("weekStats").innerHTML=`<div class="st"><div class="num">${wk.length}/${p.days}</div><span>${t("wDone")}</span></div><div class="st"><div class="num">${(vol/1000).toLocaleString(t("loc"),{maximumFractionDigits:1})}</div><span>${t("wVol")}</span></div><div class="st"><div class="num">${nf(kc)}</div><span>${t("wKcal")}</span></div>`;
+const fl=foodOf(today());$("foodShort").innerHTML=fl.length?fl.slice(-3).map(x=>`<div class="meal"><div class="t"><div>${esc(x.name)}</div><div class="s">${t("mealN")[x.type]}</div></div><b>${nf(x.kcal)} ${t("kcalS").toLowerCase()}</b></div>`).join(""):`<div class="empty">${t("noMeal")}</div>`}
+if(view==="pTrain"){const s=u.ws;
+$("session").innerHTML=s?`<div class="ses"><div class="top2"><h2>${esc(s.name)}</h2><div class="timer" id="timer">${Math.floor((Date.now()-s.start)/60000)} ${t("min")}</div></div>${s.x.map((x,i)=>`<div class="sx"><div class="n">${esc(EX[x.e][L()])}</div><div class="row">${BW.has(x.e)?"":`<input class="kg" type="number" inputmode="decimal" step="0.5" data-kg="${i}" value="${s.kg[i]||""}" placeholder="${t("kg")}" aria-label="${t("kg")}">`}${Array.from({length:x.s},(_,j)=>`<button class="set ${s.done[i][j]?"on":""}" data-set="${i}.${j}">${x.r}${TIME.has(x.e)?t("sec"):""}</button>`).join("")}</div></div>`).join("")}<div class="two"><button class="ghost" id="wCancel" style="background:var(--bg)">${t("cancelW")}</button><button class="btn" id="wFinish">${t("finish")}</button></div></div>`:"";
+const td=new Date().getDay();$("program").innerHTML=program(p).map(d=>`<details class="acc" ${!s&&d.wd===td?"open":""}><summary><span class="dayTag ${d.wd===td?"today":""}">${t("wd")[d.wd]}</span><span>${esc(d.name)}</span><span class="r">${t("exN")(d.x.length)}</span></summary><div class="in">${d.x.map(exLine).join("")}${s?"":`<button class="btn" data-start="${d.i}">${t("start")}</button>`}</div></details>`).join("");
+const hs=[...u.logs].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12);
+$("history").innerHTML=hs.length?hs.map(l=>`<div class="hist"><div><div style="font-weight:600">${esc(l.name)}</div><div class="s">${esc(dayLabel(l.date))} · ${t("doneW")(l.min,nf(l.vol))}</div></div><b>${nf(l.kcal)} ${t("kcalS").toLowerCase()}</b></div>`).join(""):`<div class="empty">${t("noHist")}</div>`}
+if(view==="pFood"){const d=dkey(fd),list=foodOf(d),s=sumFood(list);$("fdLabel").textContent=dayLabel(d);
+$("foodSum").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px"><div><div style="font-size:13px;color:var(--mute)">${t("eaten")}</div><div class="num" style="font-size:36px">${nf(s.k)}</div></div><div style="text-align:end"><div style="font-size:13px;color:var(--mute)">${t("target")}</div><div class="num" style="font-size:36px;color:var(--mute)">${nf(c.kcal)}</div></div></div><div class="track" style="height:10px;margin-bottom:14px"><i style="width:${Math.min(100,s.k/c.kcal*100)}%;background:${s.k>c.kcal?"var(--f)":"var(--r)"}"></i></div><div class="mac">${macroBars(s,c)}</div>`;
+$("meals").innerHTML=MEALS.map(m=>{const ml=list.filter(x=>x.type===m),ms=sumFood(ml);return`<details class="acc" ${ml.length?"open":""}><summary><span>${t("mealN")[m]}</span><span class="r" style="margin-inline-start:auto">${ml.length?nf(ms.k)+" "+t("kcalS").toLowerCase():t("noMeal")}</span></summary><div class="in">${ml.map(x=>`<div class="meal"><div class="t"><div>${esc(x.name)}</div><div class="s">${t("pS")[0]} ${x.p} · ${t("fS")[0]} ${x.f} · ${t("cS")[0]} ${x.c}</div></div><b>${nf(x.kcal)}</b><button class="x" data-xf="${x.id}" aria-label="×">×</button></div>`).join("")||`<div class="empty" style="padding:4px">—</div>`}</div></details>`}).join("")}
+if(view==="pProg"){const ws2=[...u.weights].sort((a,b)=>a.date.localeCompare(b.date)),cur=ws2.length?ws2[ws2.length-1].kg:p.weight,bmi=cur/((p.height/100)**2),ch=ws2.length>1?cur-ws2[0].kg:0;
+$("bodyStats").innerHTML=`<div class="st"><div class="num">${cur.toLocaleString(t("loc"))}</div><span>${t("cur")}</span></div><div class="st"><div class="num">${(ch>0?"+":"")+ch.toLocaleString(t("loc"),{maximumFractionDigits:1})}</div><span>${t("lost")}</span></div><div class="st"><div class="num">${bmi.toLocaleString(t("loc"),{maximumFractionDigits:1})}</div><span>${t("bmi")}: ${t("bmiC")(bmi)}</span></div>`;
+const pts=ws2.slice(-14);if(pts.length<2)$("wChart").innerHTML=`<div class="empty">${t("noW")}</div>`;else{const mn=Math.min(...pts.map(x=>x.kg))-1,mx=Math.max(...pts.map(x=>x.kg))+1,xy=pts.map((x,i)=>[i/(pts.length-1)*100,(1-(x.kg-mn)/(mx-mn))*100]);
+$("wChart").innerHTML=`<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${xy.map(q=>q.join(",")).join(" ")}" fill="none" stroke="var(--r)" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>${xy.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="1.4" fill="var(--r)" vector-effect="non-scaling-stroke"/>`).join("")}</svg><div class="ax"><span>${esc(new Date(pts[0].date+"T00:00").toLocaleDateString(t("loc"),{day:"numeric",month:"short"}))} · ${pts[0].kg}</span><span>${esc(new Date(pts[pts.length-1].date+"T00:00").toLocaleDateString(t("loc"),{day:"numeric",month:"short"}))} · ${pts[pts.length-1].kg}</span></div>`;$("wChart").style.height="190px"}
+const weeks=[7,6,5,4,3,2,1,0].map(i=>{const s=weekStart(ago(i*7)),e=new Date(s);e.setDate(e.getDate()+7);return{i,s,n:u.logs.filter(l=>{const d=new Date(l.date+"T00:00");return d>=s&&d<e}).length}}),mx2=Math.max(p.days,...weeks.map(w=>w.n));
+$("wBars").innerHTML=weeks.map(w=>`<div class="${w.i?"":"cur"}"><span>${w.n}</span><i style="height:${Math.max(w.n/mx2*85,3)}%"></i><span>${w.s.getDate()}.${String(w.s.getMonth()+1).padStart(2,"0")}</span></div>`).join("")}
+if(view==="pProfile"){$("ava").textContent=u.name[0].toUpperCase();$("pName").textContent=u.name;$("pEmail").textContent=me;if(!$("profForm").contains(document.activeElement))$("profForm").innerHTML=profForm(p,t("f").upd)+`<p class="disc" style="margin:12px 0 0">BMR ${nf(c.bmr)} · TDEE ${nf(c.tdee)} · ${nf(c.kcal)} ${t("kcalS").toLowerCase()}</p>`}
+document.querySelectorAll("#appView .pane").forEach(x=>x.hidden=x.id!==view)}
+
+function startW(i){const u=user(),d=program(u.prof)[i];u.ws={name:d.name,key:d.key,start:Date.now(),x:d.x,kg:{},done:d.x.map(x=>Array(x.s).fill(false))};
+const last=[...u.logs].reverse().find(l=>l.key===d.key);if(last&&last.kg)u.ws.kg={...last.kg};persist();view="pTrain";render();scrollTo(0,0)}
+function finishW(){const u=user(),s=u.ws;if(!s)return;const min=Math.max(1,Math.round((Date.now()-s.start)/60000));let vol=0;s.x.forEach((x,i)=>{const kg=parseFloat(s.kg[i])||0;if(!TIME.has(x.e))vol+=s.done[i].filter(Boolean).length*x.r*kg});
+const w=(u.weights.length?u.weights[u.weights.length-1].kg:u.prof.weight);u.logs.push({id:uid(),date:today(),name:s.name,key:s.key,min,vol:Math.round(vol),kcal:Math.round(5*w*Math.max(min,20)/60),kg:s.kg});u.ws=null;persist();render()}
+function openFood(){$("foodForm").reset();$("foodErr").textContent="";const h=new Date().getHours();meal=h<11?"b":h<16?"l":h<21?"d":"s";drawFoodSheet();$("foodSheet").hidden=false}
+function drawFoodSheet(){$("mealSeg").innerHTML=MEALS.map(m=>`<button type="button" data-meal="${m}" class="${m===meal?"on":""}">${t("mealN")[m]}</button>`).join("");$("presets").innerHTML=t("presets").map((x,i)=>`<button type="button" data-pre="${i}">${esc(x[0])} · ${x[1]}</button>`).join("")}
+const closeAll=()=>document.querySelectorAll(".sheet").forEach(s=>s.hidden=true);
+const toggleMenu=o=>{$("menu").hidden=!o;$("menuBtn").setAttribute("aria-expanded",String(o))};
+
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!$("menu").hidden&&!e.target.closest("#menu")&&!e.target.closest("#menuBtn"))toggleMenu(false);if(!b)return;
+if(b.id==="menuBtn")return toggleMenu($("menu").hidden);
+if(b.dataset.l){lang=b.dataset.l;save("forma_lang",lang);render();return}
+if(b.dataset.go){view=b.dataset.go;toggleMenu(false);render();scrollTo(0,0)}
+else if(b.dataset.act==="logout")$("logout").click();
+else if(b.dataset.start)startW(+b.dataset.start);
+else if(b.dataset.set){const[i,j]=b.dataset.set.split(".").map(Number),s=user().ws;s.done[i][j]=!s.done[i][j];b.classList.toggle("on",s.done[i][j]);persist()}
+else if(b.id==="wFinish")finishW();
+else if(b.id==="wCancel"){user().ws=null;persist();render()}
+else if(b.dataset.fd){fd.setDate(fd.getDate()+ +b.dataset.fd);render()}
+else if(b.dataset.xf){const u=user();u.food=u.food.filter(x=>x.id!=b.dataset.xf);persist();render()}
+else if(b.dataset.meal){meal=b.dataset.meal;drawFoodSheet()}
+else if(b.dataset.pre){const x=t("presets")[+b.dataset.pre];$("fFN").value=x[0];$("fK").value=x[1];$("fP").value=x[2];$("fF").value=x[3];$("fC").value=x[4];document.querySelectorAll("#presets button").forEach(y=>y.classList.toggle("on",y===b))}
+else if("close" in b.dataset)closeAll()});
+document.addEventListener("input",e=>{if(e.target.dataset.kg!==undefined&&user()&&user().ws){user().ws.kg[e.target.dataset.kg]=e.target.value;persist()}});
+setInterval(()=>{const el=$("timer");if(el&&user()&&user().ws)el.textContent=Math.floor((Date.now()-user().ws.start)/60000)+" "+t("min")},15000);
+$("tabUp").onclick=()=>setMode("up");$("tabIn").onclick=()=>setMode("in");
+$("authForm").addEventListener("submit",submitAuth);
+$("setupForm").addEventListener("submit",e=>{e.preventDefault();const p=readProf(e.target);if(!p)return;const u=user();u.prof=p;u.weights.push({date:today(),kg:p.weight});persist();view="pToday";render()});
+$("profForm").addEventListener("submit",e=>{e.preventDefault();const p=readProf(e.target);if(!p)return;const u=user(),old=u.prof.weight;u.prof=p;if(p.weight!==old){u.weights=u.weights.filter(w=>w.date!==today());u.weights.push({date:today(),kg:p.weight})}persist();document.activeElement.blur();render();$("profForm").querySelector(".ok").textContent=t("f").saved});
+$("wForm").addEventListener("submit",e=>{e.preventDefault();const v=parseFloat($("fW").value);if(!(v>=35&&v<=250))return;const u=user();u.weights=u.weights.filter(w=>w.date!==today());u.weights.push({date:today(),kg:v});u.prof.weight=v;$("fW").value="";persist();render()});
+$("addFood").onclick=openFood;
+$("foodForm").addEventListener("submit",e=>{e.preventDefault();const n=$("fFN").value.trim(),k=parseFloat($("fK").value);if(!n||!(k>=0))return $("foodErr").textContent=t("eFood");const num=id=>Math.max(0,parseFloat($(id).value)||0);user().food.push({id:uid(),date:dkey(fd),type:meal,name:n,kcal:k,p:num("fP"),f:num("fF"),c:num("fC")});persist();closeAll();render()});
+$("logout").onclick=()=>{if(users[me]&&users[me].cloud){sb.auth.signOut();delete users[me];cloudId=null}me=null;save("forma_session",null);view="pToday";toggleMenu(false);setMode("in");render()};
+$("delAcc").onclick=()=>$("dlg").hidden=false;
+$("dYes").onclick=()=>{if(users[me]&&users[me].cloud){sb.rpc("delete_user").then(()=>sb.auth.signOut());cloudId=null}delete users[me];persist();me=null;save("forma_session",null);closeAll();view="pToday";setMode("up");render()};
+addEventListener("keydown",e=>{if(e.key==="Escape"){closeAll();toggleMenu(false)}});
+document.querySelectorAll(".sheet").forEach(s=>s.addEventListener("click",e=>{if(e.target===s)s.hidden=true}));
+
+const DEMO="demo@forma.app";
+async function seedDemo(){if(users[DEMO])return;let seed=5;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+const prof={sex:0,age:29,height:181,weight:84.2,act:1,goal:0,days:4},logs=[],weights=[],food=[],pr=PROG[4];
+for(let d=56;d>=1;d--){const day=ago(d),wd=day.getDay(),i=SCHED[4].indexOf(wd);if(i>=0&&rnd()<.85){const dp=dayPlan(prof,pr[i]),kg={};dp.x.forEach((x,j)=>{if(!BW.has(x.e))kg[j]=Math.round((40+rnd()*40+(56-d)*.3)/2.5)*2.5});let vol=0;dp.x.forEach((x,j)=>{if(kg[j])vol+=x.s*x.r*kg[j]});const min=48+Math.floor(rnd()*25);logs.push({id:uid(),date:dkey(day),name:dp.name,key:dp.key,min,vol:Math.round(vol),kcal:Math.round(5*86*min/60),kg})}
+if(d%4===0)weights.push({date:dkey(day),kg:Math.round((88.4-(56-d)*.075+(rnd()-.5)*.6)*10)/10})}
+weights.push({date:today(),kg:84.2});
+const P=t("presets"),plan=[["b",0],["l",2],["s",3],["d",9],["s",4]];for(let d=0;d<4;d++){const day=dkey(ago(d));plan.slice(0,d===0?3:5).forEach(([m,i])=>{const x=P[i];food.push({id:uid(),date:day,type:m,name:x[0],kcal:x[1],p:x[2],f:x[3],c:x[4]})})}
+users[DEMO]={name:"Demo",salt:"demo",hash:await hash("demo1234","demo"),prof,logs,weights,food,ws:null};persist()}
+$("demoBtn").onclick=async()=>{await seedDemo();me=DEMO;save("forma_session",me);view="pToday";render()};
+seedDemo();setMode("up");render();
+
+var sb=null,cloudId=null,syncT=0;{const cfg=window.APP_CONFIG||{};if(cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase)sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey)}
+const APP="forma";
+const CL={uk:{conf:"Майже готово! Підтвердіть email за посиланням у листі й увійдіть.",cNote:"Акаунти зберігаються в хмарній базі. Демо-вхід працює лише у браузері.",sCloud:"Дані синхронізуються з хмарною базою",sLocal:"Дані зберігаються лише в цьому браузері",net:"Немає з'єднання з сервером, спробуйте ще раз"},en:{conf:"Almost done! Confirm your email via the link we sent, then log in.",cNote:"Accounts are stored in a cloud database. The demo login works in the browser only.",sCloud:"Data syncs with the cloud database",sLocal:"Data is stored in this browser only",net:"Can't reach the server, please try again"}};
+const cl=x=>CL[lang][x];
+function strip(u){const{cloud,...r}=u;return r}
+function sync(){if(!sb||!cloudId||!users[me]||!users[me].cloud)return;clearTimeout(syncT);const id=cloudId,d=strip(users[me]);syncT=setTimeout(()=>sb.from("app_data").upsert({user_id:id,app:APP,data:d,updated_at:new Date().toISOString()},{onConflict:"user_id,app"}).then(({error})=>{if(error)console.warn(error)}),400)}
+async function loadCloud(u){const{data,error}=await sb.from("app_data").select("data").eq("app",APP).eq("user_id",u.id).maybeSingle();if(error)throw error;const email=u.email.toLowerCase();cloudId=u.id;users[email]=data?{...data.data,cloud:true}:{...fresh((u.user_metadata&&u.user_metadata.name)||email.split("@")[0]),cloud:true};me=email;if(!data)sync()}
+async function cloudAuth(name,email,pass,err){try{if(mode==="up"){const{data,error}=await sb.auth.signUp({email,password:pass,options:{data:{name}}});if(error)return err.textContent=error.message;if(!data.session){setMode("in");$("fEmail").value=email;err.textContent=cl("conf");return}await loadCloud(data.user)}else{const{data,error}=await sb.auth.signInWithPassword({email,password:pass});if(error)return err.textContent=t("eLogin");await loadCloud(data.user)}$("authForm").reset();view="pToday";render()}catch(x){console.warn(x);err.textContent=cl("net")}}
+const baseRender=render;render=function(){baseRender();const n=document.querySelector('[data-t="demo"]');if(n&&sb)n.textContent=cl("cNote");const s=$("store");if(s)s.textContent=users[me]&&users[me].cloud?cl("sCloud"):cl("sLocal")};
+render();
+if(sb)sb.auth.getSession().then(async({data})=>{if(data.session){try{await loadCloud(data.session.user);render()}catch(x){console.warn(x)}}});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

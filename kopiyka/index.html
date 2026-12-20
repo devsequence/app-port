@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kopiyka — облік витрат</title>
+<meta name="claude:search" content="Kopiyka is a mobile-first personal finance web app with sign-up and log-in. A person tracks expenses and income across cards, sees balances, a monthly budget, collapsible day-by-day operations, category analytics and a demo bank connection that imports transactions. Bright orange and warm white design, dropdown menu, Ukrainian and English. Similar to Monobank stats, Spendee or Monefy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6f2,#140d09);--card:light-dark(#fff,#21160f);--ink:light-dark(#1d140e,#f6ece4);--mute:light-dark(#7a6a5e,#b09a8a);--o:#f2541b;--y:#ffd23f;--line:light-dark(#efe3d9,#36251a);--err:#c62f2f;--inc:#1f9d6b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Sora,Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.app{max-width:440px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);position:relative}
+@media(min-width:600px){.app{margin:24px auto;min-height:calc(100vh - 48px);border-radius:32px;overflow:hidden;box-shadow:0 20px 60px #0003}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.hero{background:var(--o);color:#fff;padding:28px 24px 70px;position:relative;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1;gap:10px}
+.logo{font-family:Sora;font-weight:800;font-size:22px;letter-spacing:-.5px}
+.logo b{color:var(--y)}
+.lang{display:flex;background:#0000001f;border-radius:99px;padding:3px}
+.lang button{background:none;color:#ffe9de;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;min-height:32px}
+.lang button.on{background:var(--y);color:#1d140e}
+.hero h1{font-size:34px;margin-top:36px;font-weight:800;position:relative;z-index:1}
+.hero p{color:#ffe3d6;margin:12px 0 0;max-width:28ch;position:relative;z-index:1}
+.coins{position:absolute;right:-18px;bottom:-26px;width:150px;height:150px}
+.auth{background:var(--card);margin:-40px 16px 24px;border-radius:24px;padding:20px;position:relative;box-shadow:0 10px 30px #0001}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:14px;padding:4px;margin-bottom:18px}
+.tabs button{background:none;color:var(--mute);padding:10px;border-radius:11px;font-weight:600;min-height:44px}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px #0001}
+label{display:block;font-size:14px;font-weight:500;margin:12px 0 6px}
+input,select{width:100%;font-size:16px;padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus,select:focus{border-color:var(--o);outline:none;box-shadow:0 0 0 3px #f2541b33}
+.err{color:var(--err);font-size:13px;min-height:18px;margin-top:4px}
+.btn{width:100%;background:var(--o);color:#fff;font-weight:600;padding:14px;border-radius:14px;margin-top:10px;min-height:50px}
+.note{font-size:13px;color:var(--mute);text-align:center;margin:14px 0 0}
+</style>
+<section id="authView">
+  <div class="hero">
+    <div class="top"><div class="logo">kopi<b>yka</b></div><div class="lang" id="langA"></div></div>
+    <h1 data-t="heroT">Кожна гривня на виду</h1>
+    <p data-t="heroP">Витрати, надходження й картки в одному місці. Підключіть банк — і операції підтягнуться самі.</p>
+    <svg class="coins" viewBox="0 0 150 150" aria-hidden="true"><circle cx="70" cy="80" r="52" fill="#ffd23f"/><circle cx="70" cy="80" r="38" fill="none" stroke="#e0a800" stroke-width="6"/><circle cx="118" cy="40" r="26" fill="#ffe27a"/><circle cx="118" cy="40" r="17" fill="none" stroke="#e0a800" stroke-width="4"/></svg>
+  </div>
+  <form class="auth" id="authForm" novalidate>
+    <div class="tabs">
+      <button type="button" id="tabUp" class="on" data-t="signup">Реєстрація</button>
+      <button type="button" id="tabIn" data-t="login">Вхід</button>
+    </div>
+    <div id="nameWrap"><label for="fName" data-t="name">Ім'я</label><input id="fName" autocomplete="name"></div>
+    <label for="fEmail" data-t="email">Email</label>
+    <input id="fEmail" type="email" autocomplete="email" inputmode="email">
+    <label for="fPass" data-t="pass">Пароль</label>
+    <input id="fPass" type="password" autocomplete="new-password">
+    <div class="err" id="authErr" role="alert"></div>
+    <button class="btn" id="authBtn">Створити акаунт</button>
+    <button type="button" class="btn" id="demoBtn" style="background:var(--y);color:#1d140e" data-t="demoBtn">Демо-вхід без реєстрації</button>
+    <p class="note"><span data-t="testAcc">Тестовий акаунт</span>: demo@kopiyka.app / demo1234</p>
+  </form>
+</section>
+
+<style>
+.head{background:var(--o);color:#fff;padding:18px 20px 22px;position:relative}
+.menuBtn{background:#0000001f;color:#fff;border-radius:14px;min-height:44px;padding:0 14px;display:flex;align-items:center;gap:8px;font-weight:600}
+.menuBtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2}
+.menu{position:absolute;right:16px;top:70px;background:var(--card);color:var(--ink);border-radius:20px;box-shadow:0 18px 50px #0004;padding:8px;width:240px;z-index:20}
+.menu button{display:flex;width:100%;align-items:center;gap:12px;background:none;color:var(--ink);padding:12px;border-radius:12px;font-weight:500;min-height:46px;text-align:start}
+.menu button.on{background:var(--bg);font-weight:600}
+.menu button i{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
+.menu button.on i{background:var(--o)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.menu .lang{background:var(--bg);margin:4px 8px 6px}
+.menu .lang button{color:var(--mute);min-height:34px;padding:6px 12px;justify-content:center}
+.menu .lang button.on{background:var(--y);color:#1d140e}
+.hi{color:#ffe3d6;font-size:14px;margin-top:16px}
+.total{font-size:38px;font-weight:800;margin-top:4px}
+.sub{color:#ffe3d6;font-size:14px;margin-top:6px}
+.budget{height:10px;background:#0000002a;border-radius:99px;margin-top:12px;overflow:hidden}
+.budget i{display:block;height:100%;background:var(--y);border-radius:99px;transition:width .5s}
+.budget.over i{background:#fff}
+main{flex:1;padding:16px 16px 110px}
+h3{font-size:14px;color:var(--mute);font-weight:600;margin:18px 4px 8px;display:flex;justify-content:space-between;align-items:center}
+h3 button{background:none;color:var(--o);font-weight:600;font-size:14px;min-height:36px}
+.sumrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sum{background:var(--card);border-radius:18px;padding:14px 16px}
+.sum span{font-size:13px;color:var(--mute)}
+.sum .num{font-size:22px;font-weight:800;margin-top:4px}
+.cards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin:0 -16px;padding-inline:16px;scrollbar-width:none}
+.bcard{flex:0 0 78%;max-width:300px;scroll-snap-align:start;border-radius:22px;padding:18px;color:#fff;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.bcard::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:#ffffff1f}
+.bcard .n{font-weight:600;font-size:15px}
+.bcard .b{font-family:Sora;font-weight:800;font-size:24px}
+.bcard .d{display:flex;justify-content:space-between;font-size:13px;opacity:.85}
+.bcard .tag{font-size:11px;background:#ffffff33;padding:2px 8px;border-radius:99px}
+.ex{display:flex;align-items:center;gap:12px;padding:10px 4px 10px 8px;border-top:1px solid var(--line)}
+.ex:first-child{border-top:0}
+.cat{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff;flex:none}
+.ex .t{flex:1}
+.ex .n{font-weight:600}
+.ex .s{font-size:13px;color:var(--mute)}
+.ex .a{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ex .a.in{color:var(--inc)}
+.bank{font-size:11px;background:var(--bg);color:var(--mute);padding:1px 7px;border-radius:99px;margin-inline-start:6px;font-weight:500}
+.x{background:none;color:var(--mute);width:34px;height:44px;font-size:20px;flex:none}
+.box{background:var(--card);border-radius:20px;padding:6px 12px}
+.empty{color:var(--mute);text-align:center;padding:24px}
+.sample{font-size:12px;color:var(--mute);margin:0 4px 6px}
+details.day{background:var(--card);border-radius:18px;margin-bottom:8px;overflow:hidden}
+details.day summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;cursor:pointer;font-weight:600;min-height:52px;gap:10px}
+details.day summary::-webkit-details-marker{display:none}
+details.day summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin-inline-start:6px;transition:transform .2s;flex:none}
+details.day[open] summary::after{transform:rotate(-135deg)}
+details.day summary .r{margin-inline-start:auto;font-size:14px;color:var(--mute);font-weight:500;white-space:nowrap}
+details.day .in{padding:0 12px 6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-radius:14px;padding:4px;gap:4px}
+.seg button{background:none;color:var(--mute);border-radius:11px;min-height:40px;font-weight:600;font-size:14px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin:12px 0 10px}
+.mnav button{background:var(--card);color:var(--ink);width:44px;height:44px;border-radius:14px;font-size:20px}
+.mnav b{font-family:Sora;font-size:17px;text-transform:capitalize}
+.fab{position:absolute;right:20px;bottom:24px;width:60px;height:60px;border-radius:20px;background:var(--o);color:#fff;font-size:32px;line-height:1;box-shadow:0 10px 24px #f2541b66;z-index:5}
+.card{background:var(--card);border-radius:20px;padding:18px}
+.crow{margin-bottom:12px}
+.crow:last-child{margin-bottom:0}
+.crow .l{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px;gap:8px}
+.crow .l b{font-weight:600}
+.track{height:10px;background:var(--bg);border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px}
+.bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;height:200px}
+.bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:12px;color:var(--mute)}
+.bar .pair{display:flex;gap:3px;align-items:flex-end;height:100%;width:100%;justify-content:center}
+.bar .pair i{display:block;width:45%;max-width:16px;border-radius:6px;min-height:3px}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-top:12px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-inline-end:6px}
+.prof{display:flex;gap:14px;align-items:center}
+.ava{width:56px;height:56px;border-radius:18px;background:var(--y);color:#1d140e;display:grid;place-items:center;font-family:Sora;font-weight:800;font-size:22px;flex:none}
+.prof .s{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.ghost{width:100%;background:var(--card);color:var(--ink);font-weight:600;padding:14px;border-radius:14px;margin-top:10px;min-height:50px}
+.danger{color:var(--err)}
+.ok{font-size:13px;color:var(--mute);min-height:18px;margin-top:6px}
+.cline{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:12px 8px 12px 14px;margin-bottom:8px}
+.cline .dot{width:40px;height:28px;border-radius:7px;flex:none}
+.cline .t{flex:1}
+.cline .s{font-size:13px;color:var(--mute)}
+.banks{display:grid;gap:10px}
+.bk{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:18px;padding:14px 16px;color:var(--ink);text-align:start;min-height:64px;width:100%}
+.lg{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
+.bk span{flex:1;font-weight:600}
+.bk small{color:var(--mute);font-weight:500}
+.conn{background:var(--card);border-radius:20px;padding:18px}
+.conn .st{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--inc)}
+.conn .st::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--inc)}
+.conn p{color:var(--mute);font-size:14px;margin:8px 0 0}
+.demoNote{font-size:12px;color:var(--mute);margin:12px 4px 0}
+.sheet{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.sheet form,.sheet .box2{background:var(--card);border-radius:24px 24px 0 0;padding:22px 20px max(22px,env(safe-area-inset-bottom));width:100%;max-width:440px;max-height:92vh;overflow:auto}
+.sheet h2{font-size:22px;font-weight:800}
+.amt{font-size:28px;font-family:Sora;font-weight:800;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:8px 14px;border-radius:99px;background:var(--bg);color:var(--ink);font-weight:500;font-size:14px;min-height:40px;border:1.5px solid transparent}
+.chips button.on{border-color:var(--ink);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two button{margin-top:14px}
+.perm{list-style:none;padding:0;margin:14px 0}
+.perm li{padding:10px 0;border-top:1px solid var(--line);display:flex;gap:10px}
+.perm li::before{content:"✓";color:var(--inc);font-weight:700}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--o);margin:20px auto;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.swatch{display:flex;gap:8px;flex-wrap:wrap}
+.swatch button{width:40px;height:40px;border-radius:12px;border:3px solid transparent}
+.swatch button.on{border-color:var(--ink)}
+</style>
+<section id="appView" hidden style="flex:1;display:flex;flex-direction:column">
+  <div class="head">
+    <div class="top"><div class="logo">kopi<b>yka</b></div>
+      <button class="menuBtn" id="menuBtn" aria-expanded="false" aria-controls="menu"><span id="menuLbl"></span><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="menu" id="menu" hidden></div>
+    <div class="hi" id="hi"></div>
+    <div class="total num" id="total"></div>
+    <div class="sub" id="sub"></div>
+    <div class="budget" id="budget"><i id="budgetBar"></i></div>
+  </div>
+  <main>
+    <div class="pane" id="pHome">
+      <div class="sumrow"><div class="sum"><span data-t="incM">Надходження за місяць</span><div class="num" id="sInc" style="color:var(--inc)"></div></div><div class="sum"><span data-t="expM">Витрати за місяць</span><div class="num" id="sExp"></div></div></div>
+      <h3><span data-t="myCards">Мої картки</span><button data-go="pCards" data-t="manage">Керувати</button></h3>
+      <div class="cards" id="homeCards"></div>
+      <h3><span data-t="recent">Останні операції</span><button data-go="pOps" data-t="all">Усі</button></h3>
+      <div class="box" id="recent"></div>
+    </div>
+    <div class="pane" id="pOps" hidden>
+      <div class="seg" id="opsSeg"></div>
+      <div class="mnav"><button data-m="-1" aria-label="‹">‹</button><b id="opsMonth"></b><button data-m="1" aria-label="›">›</button></div>
+      <div id="opsList"></div>
+    </div>
+    <div class="pane" id="pCards" hidden>
+      <div id="cardList"></div>
+      <button class="btn" id="addCardBtn" data-t="addCard">Додати картку</button>
+    </div>
+    <div class="pane" id="pStats" hidden>
+      <div class="mnav"><button data-m="-1" aria-label="‹">‹</button><b id="statMonth"></b><button data-m="1" aria-label="›">›</button></div>
+      <h3 data-t="byCat">Витрати за категоріями</h3>
+      <div class="card" id="cats"></div>
+      <h3 data-t="months">Надходження та витрати, 6 місяців</h3>
+      <div class="card"><div class="bars" id="bars"></div><div class="legend"><span style="--c:var(--inc)" data-t="incS">Надходження</span><span style="--c:var(--o)" data-t="expS">Витрати</span></div></div>
+    </div>
+    <div class="pane" id="pBank" hidden><div id="bankView"></div><p class="demoNote" data-t="bankDemo">Демо-режим: підключення банку імітується, операції згенеровані для прикладу.</p></div>
+    <div class="pane" id="pProfile" hidden>
+      <div class="card prof"><div class="ava" id="ava"></div><div><div id="pName" style="font-weight:600"></div><div class="s" id="pEmail"></div></div></div>
+      <form class="card" id="setForm" style="margin-top:10px">
+        <label for="fCur" style="margin-top:0" data-t="currency">Валюта</label>
+        <select id="fCur"><option>UAH</option><option>USD</option><option>EUR</option><option>PLN</option></select>
+        <label for="fBudget" data-t="budgetL">Бюджет витрат на місяць</label>
+        <input id="fBudget" type="number" inputmode="decimal" min="0" step="100">
+        <button class="btn" data-t="saveS">Зберегти</button>
+        <div class="ok" id="setOk" role="status"></div>
+      </form>
+      <button class="ghost" id="logout" data-t="logout">Вийти</button>
+      <button class="ghost danger" id="delAcc" data-t="del">Видалити акаунт і дані</button>
+      <p class="note" id="store"></p>
+    </div>
+  </main>
+  <button class="fab" id="fab" aria-label="+">+</button>
+</section>
+
+<div class="sheet" id="addSheet" hidden>
+  <form id="addForm" novalidate>
+    <div class="seg" id="kindSeg" style="grid-template-columns:1fr 1fr;background:var(--bg)"></div>
+    <label for="fAmt" data-t="amount">Сума</label>
+    <input id="fAmt" class="amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0">
+    <label data-t="category">Категорія</label>
+    <div class="chips" id="chips"></div>
+    <label for="fCard" data-t="cardL">Картка</label>
+    <select id="fCard"></select>
+    <label for="fNote" data-t="noteL">Коментар</label>
+    <input id="fNote" maxlength="40">
+    <label for="fDate" data-t="date">Дата</label>
+    <input id="fDate" type="date">
+    <div class="err" id="addErr" role="alert"></div>
+    <div class="two"><button type="button" class="ghost" data-close style="background:var(--bg)" data-t="cancel">Скасувати</button><button class="btn" data-t="add">Додати</button></div>
+  </form>
+</div>
+<div class="sheet" id="cardSheet" hidden>
+  <form id="cardForm" novalidate>
+    <h2 data-t="newCard">Нова картка</h2>
+    <label for="fCName" data-t="cName">Назва</label>
+    <input id="fCName" maxlength="24">
+    <label for="fCLast" data-t="cLast">Останні 4 цифри (необов'язково)</label>
+    <input id="fCLast" inputmode="numeric" maxlength="4">
+    <label for="fCStart" data-t="cStart">Поточний баланс</label>
+    <input id="fCStart" type="number" inputmode="decimal" step="0.01">
+    <label data-t="cColor">Колір</label>
+    <div class="swatch" id="swatch"></div>
+    <div class="err" id="cardErr" role="alert"></div>
+    <div class="two"><button type="button" class="ghost" data-close style="background:var(--bg)" data-t="cancel">Скасувати</button><button class="btn" data-t="add">Додати</button></div>
+  </form>
+</div>
+<div class="sheet" id="bankSheet" hidden><div class="box2" id="bankFlow"></div></div>
+<div class="sheet" id="dlg" hidden><div class="box2"><p data-t="confirm">Видалити акаунт і всі дані? Це не можна скасувати.</p><div class="two"><button class="ghost" data-close style="background:var(--bg)" data-t="cancel">Скасувати</button><button class="btn" id="dYes" style="background:var(--err)" data-t="delShort">Видалити</button></div></div></div>
+
+</div>
+
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const EXP=[{id:"food",c:"#f2541b"},{id:"transport",c:"#2a7de1"},{id:"shop",c:"#e0a800"},{id:"home",c:"#7a5c3e"},{id:"fun",c:"#d6127e"},{id:"health",c:"#1f9d6b"},{id:"other",c:"#8a8f98"}];
+const INC=[{id:"salary",c:"#1f9d6b"},{id:"freelance",c:"#2a7de1"},{id:"cashback",c:"#e0a800"},{id:"gift",c:"#d6127e"},{id:"other_in",c:"#8a8f98"}];
+const ALL=[...EXP,...INC];
+const COLORS=["#f2541b","#1d140e","#2a7de1","#1f9d6b","#d6127e","#7a5c3e"];
+const BANKS=[{id:"mono",n:"Monobank",c:"#1d140e",l:"m"},{id:"privat",n:"ПриватБанк",c:"#1f9d6b",l:"P"},{id:"pumb",n:"ПУМБ",c:"#d6127e",l:"П"},{id:"oschad",n:"Ощадбанк",c:"#2a7de1",l:"О"}];
+const VIEWS=["pHome","pOps","pCards","pStats","pBank","pProfile"];
+const T={
+uk:{heroT:"Кожна гривня на виду",heroP:"Витрати, надходження й картки в одному місці. Підключіть банк — і операції підтягнуться самі.",signup:"Реєстрація",login:"Вхід",name:"Ім'я",email:"Email",pass:"Пароль",create:"Створити акаунт",enter:"Увійти",demo:"Демо: дані зберігаються лише у вашому браузері, пароль — у вигляді хешу.",demoBtn:"Демо-вхід без реєстрації",testAcc:"Тестовий акаунт",
+views:{pHome:"Огляд",pOps:"Операції",pCards:"Картки",pStats:"Аналітика",pBank:"Банк",pProfile:"Профіль"},incM:"Надходження за місяць",expM:"Витрати за місяць",myCards:"Мої картки",manage:"Керувати",recent:"Останні операції",all:"Усі",segs:["Усі","Витрати","Надходження"],
+addCard:"Додати картку",byCat:"Витрати за категоріями",months:"Надходження та витрати, 6 місяців",incS:"Надходження",expS:"Витрати",bankDemo:"Демо-режим: підключення банку імітується, операції згенеровані для прикладу.",
+currency:"Валюта",budgetL:"Бюджет витрат на місяць",saveS:"Зберегти",saved:"Збережено",logout:"Вийти",del:"Видалити акаунт і дані",confirm:"Видалити акаунт і всі дані? Це не можна скасувати.",delShort:"Видалити",
+amount:"Сума",category:"Категорія",cardL:"Картка",noteL:"Коментар",date:"Дата",cancel:"Скасувати",add:"Додати",kinds:["Витрата","Надходження"],newCard:"Нова картка",cName:"Назва",cLast:"Останні 4 цифри (необов'язково)",cStart:"Поточний баланс",cColor:"Колір",
+hi:n=>`Привіт, ${n} 👋 Загальний баланс`,sub:(e,b,l)=>`Витрачено ${e} з ${b} · ${l}`,left:"залишилось",over:"перевищено на",
+empty:"Операцій поки немає. Натисніть «+», щоб додати першу.",emptyM:"За цей місяць операцій немає",sample:"Кілька прикладів додано для демонстрації — видаляйте будь-коли.",noData:"Цього місяця витрат ще немає",
+cats:{food:"Продукти",transport:"Транспорт",shop:"Покупки",home:"Дім",fun:"Розваги",health:"Здоров'я",other:"Інше",salary:"Зарплата",freelance:"Фриланс",cashback:"Кешбек",gift:"Подарунок",other_in:"Інше"},
+eName:"Вкажіть ім'я",eEmail:"Некоректний email",ePass:"Пароль — мінімум 6 символів",eExists:"Такий email уже зареєстровано",eLogin:"Невірний email або пароль",eAmt:"Вкажіть суму більше нуля",eCName:"Вкажіть назву картки",todayW:"Сьогодні",yest:"Вчора",loc:"uk-UA",
+cash:"Готівка",ops:n=>`${n} операц.`,cardOps:n=>`${n} операцій`,delCard:"Видалити",fromBank:"з банку",
+bTitle:"Підключіть свій банк",bText:"Kopiyka автоматично підтягуватиме списання й надходження з ваших карток.",bConn:"Підключено",bLast:d=>`Остання синхронізація: ${d}`,bSync:"Синхронізувати",bOff:"Відключити банк",bAdded:n=>n?`Додано нових операцій: ${n}`:"Нових операцій немає",
+pTitle:b=>`${b} просить доступ`,pText:"Kopiyka отримає доступ лише для читання:",perm:["Баланс ваших карток","Виписка за останні 90 днів","Нові операції в реальному часі"],pNo:"Kopiyka не зможе переказувати кошти чи змінювати налаштування банку.",allow:"Дозволити",connecting:"Підключаємося до банку…",done:"Готово!",imported:n=>`Імпортовано ${n} операцій`,ok:"Чудово",
+samples:{merch:[["food","Сільпо",250,900],["food","АТБ",120,500],["food","Кава",60,120],["transport","Bolt",90,260],["transport","WOG",900,1600],["shop","Rozetka",300,2500],["fun","Netflix",300,300],["health","Аптека",150,700],["fun","Ресторан",600,1500]],sal:"Зарплата",fr:"Фриланс-проєкт",cb:"Кешбек",util:"Комуналка"}},
+en:{heroT:"Every penny in sight",heroP:"Expenses, income and cards in one place. Connect your bank and transactions arrive on their own.",signup:"Sign up",login:"Log in",name:"Name",email:"Email",pass:"Password",create:"Create account",enter:"Log in",demo:"Demo: data stays in your browser only, the password is stored as a hash.",demoBtn:"Try the demo without signing up",testAcc:"Test account",
+views:{pHome:"Overview",pOps:"Transactions",pCards:"Cards",pStats:"Insights",pBank:"Bank",pProfile:"Profile"},incM:"Income this month",expM:"Spent this month",myCards:"My cards",manage:"Manage",recent:"Recent transactions",all:"All",segs:["All","Expenses","Income"],
+addCard:"Add card",byCat:"Expenses by category",months:"Income and expenses, 6 months",incS:"Income",expS:"Expenses",bankDemo:"Demo mode: the bank connection is simulated and transactions are generated as examples.",
+currency:"Currency",budgetL:"Monthly spending budget",saveS:"Save",saved:"Saved",logout:"Log out",del:"Delete account and data",confirm:"Delete your account and all data? This can't be undone.",delShort:"Delete",
+amount:"Amount",category:"Category",cardL:"Card",noteL:"Note",date:"Date",cancel:"Cancel",add:"Add",kinds:["Expense","Income"],newCard:"New card",cName:"Name",cLast:"Last 4 digits (optional)",cStart:"Current balance",cColor:"Colour",
+hi:n=>`Hi, ${n} 👋 Total balance`,sub:(e,b,l)=>`Spent ${e} of ${b} · ${l}`,left:"left",over:"over by",
+empty:"No transactions yet. Tap “+” to add your first one.",emptyM:"No transactions this month",sample:"A few samples were added for the demo — delete them any time.",noData:"No expenses this month yet",
+cats:{food:"Groceries",transport:"Transport",shop:"Shopping",home:"Home",fun:"Fun",health:"Health",other:"Other",salary:"Salary",freelance:"Freelance",cashback:"Cashback",gift:"Gift",other_in:"Other"},
+eName:"Enter your name",eEmail:"Invalid email",ePass:"Password needs 6+ characters",eExists:"This email is already registered",eLogin:"Wrong email or password",eAmt:"Enter an amount above zero",eCName:"Enter a card name",todayW:"Today",yest:"Yesterday",loc:"en-GB",
+cash:"Cash",ops:n=>`${n} items`,cardOps:n=>`${n} transactions`,delCard:"Delete",fromBank:"bank",
+bTitle:"Connect your bank",bText:"Kopiyka will pull card payments and income in automatically.",bConn:"Connected",bLast:d=>`Last sync: ${d}`,bSync:"Sync now",bOff:"Disconnect bank",bAdded:n=>n?`New transactions added: ${n}`:"No new transactions",
+pTitle:b=>`${b} is asking for access`,pText:"Kopiyka gets read-only access to:",perm:["Your card balances","Statements for the last 90 days","New transactions in real time"],pNo:"Kopiyka can't move money or change your bank settings.",allow:"Allow",connecting:"Connecting to your bank…",done:"Done!",imported:n=>`Imported ${n} transactions`,ok:"Great",
+samples:{merch:[["food","Supermarket",250,900],["food","Grocery store",120,500],["food","Coffee",60,120],["transport","Bolt",90,260],["transport","Fuel",900,1600],["shop","Online store",300,2500],["fun","Netflix",300,300],["health","Pharmacy",150,700],["fun","Restaurant",600,1500]],sal:"Salary",fr:"Freelance project",cb:"Cashback",util:"Utilities"}}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mem={};
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}};
+const save=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let lang=load("kop_lang",(navigator.language||"uk").startsWith("uk")?"uk":"en");
+let users=load("kop_users",{}),me=load("kop_session",null),mode="up",view="pHome",kind="exp",cat="food",seg=0,color=COLORS[0],openDays={};
+let vm=new Date();vm.setDate(1);
+const t=x=>T[lang][x];
+const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return d};
+const mkey=d=>dkey(d).slice(0,7);
+let idc=0;const uid=()=>Date.now()*100+(idc++%100);
+async function hash(p,salt){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=0;for(const c of salt+p)h=(h*31+c.charCodeAt(0))|0;return"x"+h}}
+const persist=()=>{const l={};for(const x in users)if(!users[x].cloud)l[x]=users[x];save("kop_users",l);sync()};
+const user=()=>users[me];
+const K=()=>lang==="uk"?1:1/42;
+const money=v=>{try{return new Intl.NumberFormat(t("loc"),{style:"currency",currency:user().cur,maximumFractionDigits:0}).format(v)}catch(e){return Math.round(v)+" "+user().cur}};
+const catOf=id=>ALL.find(c=>c.id===id)||EXP[6];
+const cardOf=id=>user().cards.find(c=>c.id==id)||user().cards[0];
+const bal=c=>c.start+user().ops.filter(o=>o.card==c.id).reduce((s,o)=>s+(o.kind==="inc"?o.amt:-o.amt),0);
+
+function migrate(u){if(!u.cards)u.cards=[{id:"cash",name:t("cash"),kind:"cash",color:"#7a5c3e",start:0}];if(!u.ops){u.ops=(u.ex||[]).map(x=>({...x,kind:"exp",card:"cash"}));delete u.ex}if(!u.bank)u.bank={on:false};return u}
+function fresh(name){const s=t("samples"),k=K(),mono=uid();const d=n=>dkey(ago(Math.min(n,new Date().getDate()-1)));
+return{name,cur:lang==="uk"?"UAH":"EUR",budget:Math.round(20000*k),sample:true,bank:{on:false},
+cards:[{id:mono,name:"Monobank",kind:"bank",last4:"4417",color:"#1d140e",start:Math.round(12000*k)},{id:"cash",name:t("cash"),kind:"cash",color:"#7a5c3e",start:Math.round(1500*k)}],
+ops:[{id:uid(),kind:"inc",cat:"salary",amt:Math.round(32000*k),note:s.sal,date:d(5),card:mono},{id:uid(),kind:"exp",cat:"food",amt:Math.round(640*k),note:s.merch[0][1],date:d(0),card:mono},{id:uid(),kind:"exp",cat:"transport",amt:Math.round(120*k),note:"Bolt",date:d(0),card:mono},{id:uid(),kind:"exp",cat:"fun",amt:Math.round(350*k),note:s.merch[8][1],date:d(1),card:"cash"},{id:uid(),kind:"exp",cat:"home",amt:Math.round(1850*k),note:s.util,date:d(2),card:mono},{id:uid(),kind:"inc",cat:"cashback",amt:Math.round(86*k),note:s.cb,date:d(2),card:mono},{id:uid(),kind:"exp",cat:"health",amt:Math.round(420*k),note:s.merch[7][1],date:d(3),card:"cash"}]}}
+
+function bankOps(cardId,days,seedStart){let seed=seedStart||Math.floor(Math.random()*1e5);const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;const s=t("samples"),k=K(),out=[];
+for(const day of days){const n=rnd()<.2?0:1+Math.floor(rnd()*2.5);for(let j=0;j<n;j++){const m=s.merch[Math.floor(rnd()*s.merch.length)];out.push({id:uid(),kind:"exp",cat:m[0],amt:Math.max(1,Math.round((m[2]+rnd()*(m[3]-m[2]))*k)),note:m[1],date:dkey(day),card:cardId,src:"bank"})}
+if(rnd()<.15)out.push({id:uid(),kind:"inc",cat:"cashback",amt:Math.max(1,Math.round((20+rnd()*120)*k)),note:s.cb,date:dkey(day),card:cardId,src:"bank"})}return out}
+
+function langBtns(){const h=["uk","en"].map(l=>`<button type="button" data-l="${l}" class="${l===lang?"on":""}">${l==="uk"?"UA":"EN"}</button>`).join("");$("langA").innerHTML=h;return h}
+function i18n(){document.documentElement.lang=lang;document.querySelectorAll("[data-t]").forEach(e=>{const v=t(e.dataset.t);if(typeof v==="string")e.textContent=v});$("authBtn").textContent=mode==="up"?t("create"):t("enter");langBtns()}
+function setMode(m){mode=m;$("tabUp").classList.toggle("on",m==="up");$("tabIn").classList.toggle("on",m==="in");$("nameWrap").hidden=m==="in";$("fPass").autocomplete=m==="up"?"new-password":"current-password";$("authErr").textContent="";i18n()}
+
+async function submitAuth(e){e.preventDefault();const name=$("fName").value.trim(),email=$("fEmail").value.trim().toLowerCase(),pass=$("fPass").value,err=$("authErr");
+if(mode==="up"&&!name)return err.textContent=t("eName");
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return err.textContent=t("eEmail");
+if(pass.length<6)return err.textContent=t("ePass");
+if(sb)return cloudAuth(name,email,pass,err);
+if(mode==="up"){if(users[email])return err.textContent=t("eExists");const salt=Math.random().toString(36).slice(2);users[email]={...fresh(name),salt,hash:await hash(pass,salt)};persist()}
+else{const u=users[email];if(!u||u.hash!==await hash(pass,u.salt))return err.textContent=t("eLogin")}
+me=email;save("kop_session",me);$("authForm").reset();view="pHome";render()}
+
+function dayLabel(d){if(d===dkey(new Date()))return t("todayW");if(d===dkey(ago(1)))return t("yest");return new Date(d+"T00:00").toLocaleDateString(t("loc"),{day:"numeric",month:"long",weekday:"short"})}
+function opRow(o){const c=catOf(o.cat),cd=cardOf(o.card),cn=t("cats")[c.id];return`<div class="ex"><div class="cat" style="background:${c.c}">${esc(cn[0])}</div><div class="t"><div class="n">${esc(o.note||cn)}${o.src==="bank"?`<span class="bank">${t("fromBank")}</span>`:""}</div><div class="s">${esc(cn)} · ${esc(cd.name)}</div></div><div class="a ${o.kind==="inc"?"in":""}">${o.kind==="inc"?"+":"−"}${money(o.amt)}</div><button class="x" data-x="${o.id}" aria-label="×">×</button></div>`}
+function cardHtml(c){const b=user().bank;return`<div class="bcard" style="background:${c.color}"><div class="d"><span class="n">${esc(c.name)}</span>${b.on&&b.card==c.id?`<span class="tag">${t("bConn")}</span>`:""}</div><div class="b">${money(bal(c))}</div><div class="d"><span>${c.last4?"•••• "+esc(c.last4):""}</span><span>${esc(user().cur)}</span></div></div>`}
+function renderMenu(){$("menuLbl").textContent=t("views")[view];$("menu").innerHTML=VIEWS.map(v=>`<button data-go="${v}" class="${v===view?"on":""}"><i></i>${t("views")[v]}</button>`).join("")+`<hr><div class="lang">${langBtns()}</div><button data-act="logout"><i></i>${t("logout")}</button>`}
+
+function render(){i18n();const logged=me&&users[me];$("authView").hidden=!!logged;$("appView").hidden=!logged;if(!logged)return;
+const u=migrate(user()),cm=mkey(new Date()),mon=u.ops.filter(o=>o.date.slice(0,7)===cm),exp=mon.filter(o=>o.kind==="exp").reduce((s,o)=>s+o.amt,0),inc=mon.filter(o=>o.kind==="inc").reduce((s,o)=>s+o.amt,0),left=u.budget-exp,total=u.cards.reduce((s,c)=>s+bal(c),0);
+renderMenu();
+$("hi").textContent=t("hi")(u.name);$("total").textContent=money(total);
+$("sub").textContent=t("sub")(money(exp),money(u.budget),left>=0?t("left")+" "+money(left):t("over")+" "+money(-left));
+$("budgetBar").style.width=Math.min(100,u.budget?exp/u.budget*100:0)+"%";$("budget").classList.toggle("over",left<0);
+const sorted=[...u.ops].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+if(view==="pHome"){$("sInc").textContent="+"+money(inc);$("sExp").textContent="−"+money(exp);$("homeCards").innerHTML=u.cards.map(cardHtml).join("");$("recent").innerHTML=sorted.length?(u.sample?`<p class="sample" style="margin-top:10px">${t("sample")}</p>`:"")+sorted.slice(0,5).map(opRow).join(""):`<div class="empty">${t("empty")}</div>`}
+if(view==="pOps"){$("opsSeg").innerHTML=t("segs").map((s,i)=>`<button data-seg="${i}" class="${i===seg?"on":""}">${s}</button>`).join("");$("opsMonth").textContent=vm.toLocaleDateString(t("loc"),{month:"long",year:"numeric"});
+const vk=mkey(vm),list=sorted.filter(o=>o.date.slice(0,7)===vk&&(seg===0||(seg===1?o.kind==="exp":o.kind==="inc"))),g={};list.forEach(o=>(g[o.date]=g[o.date]||[]).push(o));const days=Object.keys(g);
+$("opsList").innerHTML=days.length?days.map((d,i)=>{const net=g[d].reduce((s,o)=>s+(o.kind==="inc"?o.amt:-o.amt),0),open=d in openDays?openDays[d]:i===0;return`<details class="day" data-day="${d}" ${open?"open":""}><summary><span>${esc(dayLabel(d))}</span><span class="r">${t("ops")(g[d].length)} · ${net>=0?"+":"−"}${money(Math.abs(net))}</span></summary><div class="in">${g[d].map(opRow).join("")}</div></details>`}).join(""):`<div class="empty">${t("emptyM")}</div>`}
+if(view==="pCards"){$("cardList").innerHTML=u.cards.map(c=>`<div class="cline"><div class="dot" style="background:${c.color}"></div><div class="t"><div style="font-weight:600">${esc(c.name)}${c.last4?" •••• "+esc(c.last4):""}</div><div class="s">${t("cardOps")(u.ops.filter(o=>o.card==c.id).length)}</div></div><b>${money(bal(c))}</b>${u.cards.length>1?`<button class="x" data-dc="${c.id}" aria-label="${t("delCard")}">×</button>`:""}</div>`).join("")}
+if(view==="pStats"){$("statMonth").textContent=vm.toLocaleDateString(t("loc"),{month:"long",year:"numeric"});const vk=mkey(vm),ex=u.ops.filter(o=>o.kind==="exp"&&o.date.slice(0,7)===vk),sum=ex.reduce((s,o)=>s+o.amt,0);
+const by=EXP.map(c=>({...c,v:ex.filter(o=>o.cat===c.id).reduce((s,o)=>s+o.amt,0)})).filter(c=>c.v).sort((a,b)=>b.v-a.v);
+$("cats").innerHTML=by.length?by.map(c=>`<div class="crow"><div class="l"><b>${t("cats")[c.id]}</b><span>${money(c.v)} · ${Math.round(c.v/sum*100)}%</span></div><div class="track"><i style="width:${c.v/by[0].v*100}%;background:${c.c}"></i></div></div>`).join(""):`<div class="empty" style="padding:8px">${t("noData")}</div>`;
+const ms=[5,4,3,2,1,0].map(i=>{const d=new Date(vm);d.setMonth(d.getMonth()-i);const kk=mkey(d),o=u.ops.filter(x=>x.date.slice(0,7)===kk);return{d,e:o.filter(x=>x.kind==="exp").reduce((s,x)=>s+x.amt,0),n:o.filter(x=>x.kind==="inc").reduce((s,x)=>s+x.amt,0)}}),mx=Math.max(1,...ms.map(m=>Math.max(m.e,m.n)));
+$("bars").innerHTML=ms.map(m=>`<div class="bar"><div class="pair"><i style="height:${Math.max(m.n/mx*90,2)}%;background:var(--inc)"></i><i style="height:${Math.max(m.e/mx*90,2)}%;background:var(--o)"></i></div><span>${esc(m.d.toLocaleDateString(t("loc"),{month:"short"}))}</span></div>`).join("")}
+if(view==="pBank")renderBank();
+if(view==="pProfile"){$("ava").textContent=u.name[0].toUpperCase();$("pName").textContent=u.name;$("pEmail").textContent=me;if(document.activeElement!==$("fBudget"))$("fBudget").value=u.budget;$("fCur").value=u.cur}
+$("fab").hidden=!["pHome","pOps"].includes(view);
+document.querySelectorAll(".pane").forEach(x=>x.hidden=x.id!==view)}
+
+function renderBank(){const u=user(),b=u.bank;
+if(b.on){const bk=BANKS.find(x=>x.id===b.id)||BANKS[0];$("bankView").innerHTML=`<div class="conn"><div style="display:flex;align-items:center;gap:14px"><div class="lg" style="background:${bk.c}">${bk.l}</div><div><div style="font-weight:600;font-size:18px">${esc(bk.n)}</div><div class="st">${t("bConn")}</div></div></div><p>${t("bLast")(new Date(b.last).toLocaleString(t("loc"),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}</p><p id="syncMsg" role="status"></p></div><button class="btn" id="bSync">${t("bSync")}</button><button class="ghost danger" id="bOff">${t("bOff")}</button>`;
+$("bSync").onclick=()=>{const ops=bankOps(b.card,[new Date()]).slice(0,1+Math.floor(Math.random()*3));u.ops.push(...ops);b.last=Date.now();persist();render();$("syncMsg").textContent=t("bAdded")(ops.length)};
+$("bOff").onclick=()=>{u.bank={on:false};persist();render()}}
+else $("bankView").innerHTML=`<div class="card" style="margin-bottom:12px"><h2 style="font-size:22px">${t("bTitle")}</h2><p style="color:var(--mute);margin:8px 0 0">${t("bText")}</p></div><div class="banks">${BANKS.map(x=>`<button class="bk" data-bank="${x.id}"><div class="lg" style="background:${x.c}">${x.l}</div><span>${esc(x.n)}</span><small>›</small></button>`).join("")}</div>`}
+
+function bankFlow(id){const bk=BANKS.find(x=>x.id===id),f=$("bankFlow");
+f.innerHTML=`<div style="display:flex;align-items:center;gap:12px"><div class="lg" style="background:${bk.c}">${bk.l}</div><h2>${esc(t("pTitle")(bk.n))}</h2></div><p style="margin:14px 0 0">${t("pText")}</p><ul class="perm">${t("perm").map(p=>`<li>${p}</li>`).join("")}</ul><p style="color:var(--mute);font-size:14px;margin:0">${t("pNo")}</p><div class="two"><button class="ghost" data-close style="background:var(--bg)">${t("cancel")}</button><button class="btn" id="bAllow" style="background:${bk.c}">${t("allow")}</button></div><p class="demoNote">${t("bankDemo")}</p>`;
+$("bankSheet").hidden=false;
+$("bAllow").onclick=()=>{f.innerHTML=`<div class="spin"></div><p style="text-align:center;font-weight:600">${t("connecting")}</p>`;setTimeout(()=>{const u=user();let c=u.cards.find(x=>x.kind==="bank"&&x.name===bk.n);if(!c){c={id:uid(),name:bk.n,kind:"bank",last4:String(1000+Math.floor(Math.random()*9000)),color:bk.c,start:Math.round((8000+Math.random()*20000)*K())};u.cards.push(c)}
+const days=[];for(let i=0;i<30;i++)days.push(ago(i));const ops=bankOps(c.id,days);const sd=new Date();sd.setDate(1);ops.push({id:uid(),kind:"inc",cat:"salary",amt:Math.round(38000*K()),note:t("samples").sal,date:dkey(sd),card:c.id,src:"bank"});u.ops.push(...ops);u.bank={on:true,id:bk.id,card:c.id,last:Date.now()};persist();
+f.innerHTML=`<div style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;background:var(--inc);color:#fff;display:grid;place-items:center;margin:10px auto;font-size:32px">✓</div><h2>${t("done")}</h2><p style="color:var(--mute)">${t("imported")(ops.length)}</p><button class="btn" data-close>${t("ok")}</button></div>`;render()},1600)}}
+
+function chips(){const list=kind==="exp"?EXP:INC;if(!list.find(c=>c.id===cat))cat=list[0].id;$("chips").innerHTML=list.map(c=>`<button type="button" data-cat="${c.id}" class="${c.id===cat?"on":""}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c.c};margin-inline-end:6px"></span>${t("cats")[c.id]}</button>`).join("");$("kindSeg").innerHTML=t("kinds").map((s,i)=>`<button type="button" data-kind="${i?"inc":"exp"}" class="${(i?"inc":"exp")===kind?"on":""}">${s}</button>`).join("")}
+function openAdd(){$("addForm").reset();$("fDate").value=dkey(new Date());$("addErr").textContent="";kind="exp";cat="food";chips();$("fCard").innerHTML=user().cards.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");$("addSheet").hidden=false;setTimeout(()=>$("fAmt").focus(),50)}
+function openCard(){$("cardForm").reset();$("cardErr").textContent="";color=COLORS[0];$("swatch").innerHTML=COLORS.map(c=>`<button type="button" data-col="${c}" style="background:${c}" class="${c===color?"on":""}" aria-label="${c}"></button>`).join("");$("cardSheet").hidden=false}
+const closeAll=()=>document.querySelectorAll(".sheet").forEach(s=>s.hidden=true);
+const toggleMenu=o=>{$("menu").hidden=!o;$("menuBtn").setAttribute("aria-expanded",String(o))};
+
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!$("menu").hidden&&!e.target.closest("#menu")&&!e.target.closest("#menuBtn"))toggleMenu(false);if(!b)return;
+if(b.id==="menuBtn")return toggleMenu($("menu").hidden);
+if(b.dataset.l){lang=b.dataset.l;save("kop_lang",lang);render();return}
+if(b.dataset.go){view=b.dataset.go;toggleMenu(false);$("setOk").textContent="";render();scrollTo(0,0)}
+else if(b.dataset.act==="logout")$("logout").click();
+else if(b.dataset.x){const u=user();u.ops=u.ops.filter(o=>o.id!=b.dataset.x);persist();render()}
+else if(b.dataset.dc){const u=user();if(u.cards.length<2)return;const id=b.dataset.dc;u.cards=u.cards.filter(c=>c.id!=id);u.ops=u.ops.filter(o=>o.card!=id);if(u.bank.card==id)u.bank={on:false};persist();render()}
+else if(b.dataset.seg){seg=+b.dataset.seg;render()}
+else if(b.dataset.m){vm.setMonth(vm.getMonth()+ +b.dataset.m);render()}
+else if(b.dataset.cat){cat=b.dataset.cat;chips()}
+else if(b.dataset.kind){kind=b.dataset.kind;chips()}
+else if(b.dataset.col){color=b.dataset.col;document.querySelectorAll("#swatch button").forEach(x=>x.classList.toggle("on",x===b))}
+else if(b.dataset.bank)bankFlow(b.dataset.bank);
+else if("close" in b.dataset)closeAll()});
+document.addEventListener("toggle",e=>{if(e.target.dataset&&e.target.dataset.day)openDays[e.target.dataset.day]=e.target.open},true);
+$("tabUp").onclick=()=>setMode("up");$("tabIn").onclick=()=>setMode("in");
+$("authForm").addEventListener("submit",submitAuth);
+$("fab").onclick=openAdd;$("addCardBtn").onclick=openCard;
+$("addForm").addEventListener("submit",e=>{e.preventDefault();const a=parseFloat($("fAmt").value);if(!(a>0))return $("addErr").textContent=t("eAmt");const u=user(),cid=$("fCard").value,card=u.cards.find(c=>String(c.id)===cid);u.ops.push({id:uid(),kind,cat,amt:a,note:$("fNote").value.trim(),date:$("fDate").value||dkey(new Date()),card:card?card.id:u.cards[0].id});persist();closeAll();render()});
+$("cardForm").addEventListener("submit",e=>{e.preventDefault();const n=$("fCName").value.trim();if(!n)return $("cardErr").textContent=t("eCName");user().cards.push({id:uid(),name:n,kind:"bank",last4:$("fCLast").value.replace(/\D/g,"").slice(0,4),color,start:parseFloat($("fCStart").value)||0});persist();closeAll();render()});
+$("setForm").addEventListener("submit",e=>{e.preventDefault();const u=user();u.cur=$("fCur").value;u.budget=Math.max(0,parseFloat($("fBudget").value)||0);persist();$("fBudget").blur();render();$("setOk").textContent=t("saved")});
+$("logout").onclick=()=>{if(users[me]&&users[me].cloud){sb.auth.signOut();delete users[me];cloudId=null}me=null;save("kop_session",null);view="pHome";toggleMenu(false);setMode("in");render()};
+$("delAcc").onclick=()=>$("dlg").hidden=false;
+$("dYes").onclick=()=>{if(users[me]&&users[me].cloud){sb.rpc("delete_user").then(()=>sb.auth.signOut());cloudId=null}delete users[me];persist();me=null;save("kop_session",null);closeAll();view="pHome";setMode("up");render()};
+addEventListener("keydown",e=>{if(e.key==="Escape"){closeAll();toggleMenu(false)}});
+document.querySelectorAll(".sheet").forEach(s=>s.addEventListener("click",e=>{if(e.target===s)s.hidden=true}));
+
+const DEMO="demo@kopiyka.app";
+async function seedDemo(){if(users[DEMO]&&users[DEMO].v===2)return;const s=t("samples"),k=K(),mono=1e12,privat=1e12+1;
+const days=[];for(let d=0;d<175;d++)days.push(ago(d));
+const ops=bankOps(mono,days,11).map((o,i)=>i%3===0?{...o,card:privat,src:undefined}:o);
+for(let i=0;i<6;i++){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);ops.push({id:2e12+i,kind:"inc",cat:"salary",amt:Math.round(42000*k),note:s.sal,date:dkey(d),card:mono,src:"bank"});const h=new Date(d);h.setDate(i?5:Math.min(5,new Date().getDate()));ops.push({id:3e12+i,kind:"exp",cat:"home",amt:Math.round(2100*k),note:s.util,date:dkey(h),card:privat});if(i%2===1){const f=new Date(d);f.setDate(15);ops.push({id:4e12+i,kind:"inc",cat:"freelance",amt:Math.round(9000*k),note:s.fr,date:dkey(f),card:privat})}}
+users[DEMO]={v:2,name:"Demo",salt:"demo",hash:await hash("demo1234","demo"),cur:lang==="uk"?"UAH":"EUR",budget:Math.round(30000*k),bank:{on:true,id:"mono",card:mono,last:Date.now()-36e5*5},
+cards:[{id:mono,name:"Monobank",kind:"bank",last4:"4417",color:"#1d140e",start:Math.round(9000*k)},{id:privat,name:lang==="uk"?"ПриватБанк":"PrivatBank",kind:"bank",last4:"8032",color:"#1f9d6b",start:Math.round(4000*k)},{id:"cash",name:t("cash"),kind:"cash",color:"#7a5c3e",start:Math.round(2500*k)}],ops};persist()}
+$("demoBtn").onclick=async()=>{await seedDemo();me=DEMO;save("kop_session",me);view="pHome";render()};
+seedDemo();setMode("up");render();
+
+var sb=null,cloudId=null,syncT=0;{const cfg=window.APP_CONFIG||{};if(cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase)sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey)}
+const APP="kopiyka";
+const CL={uk:{conf:"Майже готово! Підтвердіть email за посиланням у листі й увійдіть.",cNote:"Акаунти зберігаються в хмарній базі. Демо-вхід працює лише у браузері.",sCloud:"Дані синхронізуються з хмарною базою",sLocal:"Дані зберігаються лише в цьому браузері",net:"Немає з'єднання з сервером, спробуйте ще раз"},en:{conf:"Almost done! Confirm your email via the link we sent, then log in.",cNote:"Accounts are stored in a cloud database. The demo login works in the browser only.",sCloud:"Data syncs with the cloud database",sLocal:"Data is stored in this browser only",net:"Can't reach the server, please try again"}};
+const cl=x=>CL[lang][x];
+function strip(u){const{cloud,...r}=u;return r}
+function sync(){if(!sb||!cloudId||!users[me]||!users[me].cloud)return;clearTimeout(syncT);const id=cloudId,d=strip(users[me]);syncT=setTimeout(()=>sb.from("app_data").upsert({user_id:id,app:APP,data:d,updated_at:new Date().toISOString()},{onConflict:"user_id,app"}).then(({error})=>{if(error)console.warn(error)}),400)}
+async function loadCloud(u){const{data,error}=await sb.from("app_data").select("data").eq("app",APP).eq("user_id",u.id).maybeSingle();if(error)throw error;const email=u.email.toLowerCase();cloudId=u.id;users[email]=data?{...data.data,cloud:true}:{...fresh((u.user_metadata&&u.user_metadata.name)||email.split("@")[0]),cloud:true};me=email;if(!data)sync()}
+async function cloudAuth(name,email,pass,err){try{if(mode==="up"){const{data,error}=await sb.auth.signUp({email,password:pass,options:{data:{name}}});if(error)return err.textContent=error.message;if(!data.session){setMode("in");$("fEmail").value=email;err.textContent=cl("conf");return}await loadCloud(data.user)}else{const{data,error}=await sb.auth.signInWithPassword({email,password:pass});if(error)return err.textContent=t("eLogin");await loadCloud(data.user)}$("authForm").reset();view="pHome";render()}catch(x){console.warn(x);err.textContent=cl("net")}}
+const baseRender=render;render=function(){baseRender();const n=document.querySelector('[data-t="demo"]');if(n&&sb)n.textContent=cl("cNote");const s=$("store");if(s)s.textContent=users[me]&&users[me].cloud?cl("sCloud"):cl("sLocal")};
+render();
+if(sb)sb.auth.getSession().then(async({data})=>{if(data.session){try{await loadCloud(data.session.user);render()}catch(x){console.warn(x)}}});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
