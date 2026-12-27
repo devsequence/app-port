@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lira — особистий AI-помічник</title>
+<meta name="claude:search" content="Lira is a mobile-first personal AI assistant web app demo. A person talks to the assistant by text or voice to create reminders, calendar events, tasks and shopping lists, asks for tomorrow's plans or free time, and gets morning and evening briefs, conflict warnings and spoken replies. Calm teal and warm white design, bottom tabs, Ukrainian and English. Similar to a smart secretary, Siri or Google Assistant for planning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f1,#0e1413);--card:light-dark(#fff,#18201f);--ink:light-dark(#1b2120,#eef3f1);--mute:light-dark(#69726f,#98a5a1);--t:#0e6b63;--t2:light-dark(#e3f1ee,#163a36);--a:#ff8a5c;--line:light-dark(#e7e5df,#26302e);--err:#d0433b;--ok:#1f9d6b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.app{max-width:440px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+@media(min-width:600px){.app{margin:24px auto;height:calc(100dvh - 48px);border-radius:32px;box-shadow:0 20px 60px #0003}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+#authView{overflow:auto;flex:1}
+.hero{background:var(--t);color:#fff;padding:28px 24px 80px;position:relative;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative;z-index:1}
+.logo{font-weight:800;font-size:24px;letter-spacing:-.5px}
+.logo b{color:var(--a)}
+.lang{display:flex;background:#ffffff22;border-radius:99px;padding:3px}
+.lang button{background:none;color:#d6ebe7;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:700;min-height:32px}
+.lang button.on{background:#fff;color:var(--t)}
+.hero h1{font-size:36px;font-weight:800;margin-top:34px;position:relative;z-index:1;letter-spacing:-.5px}
+.hero p{color:#d6ebe7;margin:12px 0 0;max-width:28ch;position:relative;z-index:1}
+.orb{position:absolute;right:-40px;bottom:-50px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffb08f,#ff8a5c 45%,#0e6b63 46%,#0e6b63 58%,#ffffff22 59%,transparent 70%)}
+.auth{background:var(--card);margin:-44px 16px 24px;border-radius:24px;padding:20px;position:relative;box-shadow:0 10px 30px #0001}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:14px;padding:4px;margin-bottom:18px}
+.tabs button{background:none;color:var(--mute);padding:10px;border-radius:11px;font-weight:700;min-height:44px}
+.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px #0001}
+label{display:block;font-size:15px;font-weight:600;margin:12px 0 6px}
+input,select{width:100%;font-size:17px;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus,select:focus{border-color:var(--t);outline:none;box-shadow:0 0 0 3px #0e6b6333}
+.err{color:var(--err);font-size:14px;min-height:20px;margin-top:4px}
+.btn{width:100%;background:var(--t);color:#fff;font-weight:700;padding:14px;border-radius:16px;margin-top:10px;min-height:52px}
+.btn.alt{background:var(--a);color:#2a1408}
+.note{font-size:14px;color:var(--mute);text-align:center;margin:14px 0 0}
+</style>
+<section id="authView">
+  <div class="hero">
+    <div class="top"><div class="logo">li<b>ra</b></div><div class="lang" id="langA"></div></div>
+    <h1 data-t="heroT">Ваш особистий секретар</h1>
+    <p data-t="heroP">Скажіть, що потрібно — я запишу в календар, нагадаю вчасно й підкажу план на день.</p>
+    <div class="orb" aria-hidden="true"></div>
+  </div>
+  <form class="auth" id="authForm" novalidate>
+    <div class="tabs">
+      <button type="button" id="tabUp" class="on" data-t="signup">Реєстрація</button>
+      <button type="button" id="tabIn" data-t="login">Вхід</button>
+    </div>
+    <div id="nameWrap"><label for="fName" data-t="name">Ім'я</label><input id="fName" autocomplete="name"></div>
+    <label for="fEmail" data-t="email">Email</label>
+    <input id="fEmail" type="email" autocomplete="email" inputmode="email">
+    <label for="fPass" data-t="pass">Пароль</label>
+    <input id="fPass" type="password" autocomplete="new-password">
+    <div class="err" id="authErr" role="alert"></div>
+    <button class="btn" id="authBtn">Створити акаунт</button>
+    <button type="button" class="btn alt" id="demoBtn" data-t="demoBtn">Демо-вхід без реєстрації</button>
+    <p class="note"><span data-t="testAcc">Тестовий акаунт</span>: demo@lira.app / demo1234</p>
+  </form>
+</section>
+
+<style>
+#appView{flex:1;display:flex;flex-direction:column;min-height:0}
+.head{display:flex;align-items:center;gap:12px;padding:14px 18px;background:var(--card);border-bottom:1px solid var(--line)}
+.ava{width:46px;height:46px;border-radius:50%;background:var(--t);color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;flex:none;position:relative}
+.ava::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:3px solid var(--a);opacity:0;transform:scale(.9);transition:.3s}
+.ava.live::after{opacity:1;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08);opacity:.4}}
+.head .t{flex:1}
+.head .n{font-weight:800;font-size:19px}
+.head .s{font-size:14px;color:var(--mute)}
+.ic{width:44px;height:44px;border-radius:14px;background:var(--bg);color:var(--ink);display:grid;place-items:center;flex:none}
+.ic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic.on{background:var(--t2);color:var(--t)}
+.view{flex:1;overflow:auto;min-height:0}
+.pad{padding:16px}
+.chat{padding:16px 14px 8px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:86%;padding:12px 15px;border-radius:20px;white-space:pre-line;font-size:17px}
+.msg.ai{background:var(--card);border-bottom-left-radius:6px;align-self:flex-start;box-shadow:0 2px 8px #0000000a}
+.msg.me{background:var(--t);color:#fff;border-bottom-right-radius:6px;align-self:flex-end}
+.msg .tm{display:block;font-size:12px;opacity:.6;margin-top:4px}
+.msg .warn{display:block;margin-top:8px;padding:8px 10px;border-radius:12px;background:#ff8a5c22;color:light-dark(#8a3a17,#ffc2a8);font-size:15px}
+.sug{display:flex;gap:8px;overflow-x:auto;padding:6px 14px 10px;scrollbar-width:none}
+.sug button{flex:none;background:var(--card);color:var(--t);border:1.5px solid var(--t2);padding:9px 14px;border-radius:99px;font-weight:700;font-size:15px;min-height:42px}
+.comp{display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--card);border-top:1px solid var(--line)}
+.comp input{flex:1;border-radius:99px;padding:13px 18px}
+.mic{width:54px;height:54px;border-radius:50%;background:var(--a);color:#2a1408;display:grid;place-items:center;flex:none;position:relative}
+.mic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.mic.rec{background:var(--err);color:#fff;animation:pulse 1s infinite}
+.send{width:54px;height:54px;border-radius:50%;background:var(--t);color:#fff;display:grid;place-items:center;flex:none}
+.send svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+nav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 6px max(8px,env(safe-area-inset-bottom))}
+nav button{background:none;color:var(--mute);padding:6px 2px;border-radius:12px;font-size:12px;font-weight:700;min-height:54px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--t);background:var(--t2)}
+nav button .dot{position:absolute}
+h2.sec{font-size:15px;color:var(--mute);font-weight:700;margin:18px 4px 8px;display:flex;justify-content:space-between;align-items:center}
+h2.sec:first-child{margin-top:4px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.week button{background:var(--card);color:var(--ink);border-radius:14px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;font-weight:700}
+.week button small{font-size:12px;color:var(--mute);font-weight:600}
+.week button i{width:6px;height:6px;border-radius:50%;background:transparent}
+.week button.has i{background:var(--a)}
+.week button.on{background:var(--t);color:#fff}
+.week button.on small{color:#d6ebe7}
+.week button.today:not(.on){outline:2px solid var(--t2)}
+.mnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.mnav b{font-size:18px;text-transform:capitalize}
+.mnav div{display:flex;gap:6px}
+.ev{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:12px 8px 12px 14px;margin-bottom:8px}
+.ev .time{font-weight:800;font-size:17px;min-width:52px;color:var(--t)}
+.ev .t{flex:1}
+.ev .n{font-weight:700}
+.ev .s{font-size:14px;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--t2);color:var(--t);margin-inline-end:6px}
+.tag.bill{background:#ff8a5c22;color:light-dark(#a3471f,#ffb08f)}
+.tag.car{background:#2a7de122;color:light-dark(#1f5fae,#8fbaf0)}
+.tag.bday{background:#d6127e1f;color:light-dark(#a00e5e,#f38cc4)}
+.x{background:none;color:var(--mute);width:40px;height:44px;font-size:22px;flex:none}
+.empty{color:var(--mute);text-align:center;padding:22px;background:var(--card);border-radius:18px}
+details.acc{background:var(--card);border-radius:20px;margin-bottom:10px;overflow:hidden}
+details.acc summary{list-style:none;display:flex;align-items:center;gap:10px;padding:16px;cursor:pointer;font-weight:800;font-size:18px;min-height:58px}
+details.acc summary::-webkit-details-marker{display:none}
+details.acc summary .c{margin-inline-start:auto;font-size:14px;color:var(--mute);font-weight:700}
+details.acc summary::after{content:"";width:9px;height:9px;border-right:2.5px solid var(--mute);border-bottom:2.5px solid var(--mute);transform:rotate(45deg);transition:.2s;flex:none}
+details.acc[open] summary::after{transform:rotate(-135deg)}
+details.acc .in{padding:0 12px 12px}
+.row{display:flex;align-items:center;gap:12px;padding:8px 4px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.chk{width:30px;height:30px;border-radius:10px;border:2px solid var(--line);background:none;color:#fff;font-weight:800;flex:none;display:grid;place-items:center}
+.chk.on{background:var(--ok);border-color:var(--ok)}
+.row .t{flex:1}
+.row.done .t{text-decoration:line-through;color:var(--mute)}
+.inl{display:flex;gap:8px;margin-top:8px}
+.inl input{flex:1;padding:11px 14px}
+.inl .btn{width:auto;margin:0;padding:0 18px;min-height:48px}
+.banner{background:var(--t);color:#fff;border-radius:20px;padding:16px;display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.banner p{margin:0;flex:1;font-size:15px}
+.banner .btn{width:auto;margin:0;background:#fff;color:var(--t);padding:0 16px;min-height:44px}
+.card{background:var(--card);border-radius:20px;padding:18px}
+.prof{display:flex;gap:14px;align-items:center}
+.pava{width:58px;height:58px;border-radius:18px;background:var(--a);color:#2a1408;display:grid;place-items:center;font-weight:800;font-size:24px;flex:none}
+.prof .s{color:var(--mute);font-size:15px;overflow-wrap:anywhere}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.plan{background:var(--card);border-radius:20px;padding:16px;border:2px solid transparent}
+.plan.on{border-color:var(--t)}
+.plan b{font-size:18px;display:block}
+.plan .p{font-size:22px;font-weight:800;margin:4px 0}
+.plan ul{margin:6px 0 0;padding-inline-start:18px;font-size:14px;color:var(--mute)}
+.plan .tag{margin:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g2 label{margin-top:10px}
+.chkl{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:600}
+.chkl input{width:24px;height:24px;accent-color:var(--t)}
+.ghost{width:100%;background:var(--card);color:var(--ink);font-weight:700;padding:14px;border-radius:16px;margin-top:10px;min-height:52px}
+.danger{color:var(--err)}
+.ok{font-size:14px;color:var(--ok);min-height:20px;margin-top:6px}
+.toast{position:absolute;left:12px;right:12px;top:12px;background:var(--ink);color:var(--bg);border-radius:18px;padding:14px 16px;z-index:40;display:flex;gap:12px;align-items:center;box-shadow:0 12px 30px #0004}
+.toast p{margin:0;flex:1}
+.toast button{background:var(--a);color:#2a1408;border-radius:12px;padding:8px 12px;font-weight:700;min-height:40px}
+.sheet{position:absolute;inset:0;background:#0008;display:flex;align-items:flex-end;z-index:30}
+.sheet form,.sheet .box2{background:var(--card);border-radius:24px 24px 0 0;padding:22px 20px max(22px,env(safe-area-inset-bottom));width:100%;max-height:92%;overflow:auto}
+.sheet h3{font-size:24px;font-weight:800}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two button{margin-top:14px}
+.demoNote{font-size:13px;color:var(--mute);margin:10px 4px 0}
+</style>
+<section id="appView" hidden>
+  <div class="head">
+    <div class="ava" id="ava">L</div>
+    <div class="t"><div class="n" id="aName">Lira</div><div class="s" id="aStatus"></div></div>
+    <button class="ic" id="speakBtn" aria-label="Voice replies"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+  </div>
+
+  <div class="view" id="vChat">
+    <div class="chat" id="chat"></div>
+  </div>
+  <div id="chatBar">
+    <div class="sug" id="sug"></div>
+    <form class="comp" id="comp"><input id="msg" autocomplete="off" data-tp="ph"><button type="button" class="mic" id="mic" aria-label="Voice input"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="send" id="sendBtn" aria-label="Send" hidden><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+  </div>
+
+  <div class="view pad" id="vCal" hidden>
+    <div class="mnav"><b id="calMonth"></b><div><button class="ic" data-wk="-1" aria-label="‹">‹</button><button class="ic" data-wk="1" aria-label="›">›</button><button class="ic on" id="addEv" aria-label="+">+</button></div></div>
+    <div class="week" id="week"></div>
+    <h2 class="sec" id="dayTitle"></h2>
+    <div id="dayList"></div>
+  </div>
+
+  <div class="view pad" id="vTasks" hidden>
+    <details class="acc" open><summary><span data-t="tasksT">Завдання</span><span class="c" id="cTasks"></span></summary><div class="in"><div id="lTasks"></div><form class="inl" data-list="tasks"><input data-tp="newTask" aria-label="New task"><button class="btn" data-t="add">Додати</button></form></div></details>
+    <details class="acc" open><summary><span data-t="shopT">Список покупок</span><span class="c" id="cShop"></span></summary><div class="in"><div id="lShop"></div><form class="inl" data-list="shop"><input data-tp="newShop" aria-label="New item"><button class="btn" data-t="add">Додати</button></form></div></details>
+  </div>
+
+  <div class="view pad" id="vRem" hidden>
+    <div class="banner" id="notifBanner"><p data-t="notifP">Увімкніть сповіщення, щоб нагадування приходили навіть у фоні.</p><button class="btn" id="notifBtn" data-t="notifB">Увімкнути</button></div>
+    <div id="remList"></div>
+  </div>
+
+  <div class="view pad" id="vProf" hidden>
+    <div class="card prof"><div class="pava" id="pAva"></div><div><div id="pName" style="font-weight:800;font-size:19px"></div><div class="s" id="pEmail"></div></div></div>
+    <h2 class="sec" data-t="planT">Тариф</h2>
+    <div class="plans" id="plans"></div>
+    <h2 class="sec" data-t="setT">Налаштування помічника</h2>
+    <form class="card" id="setForm"></form>
+    <h2 class="sec"><span data-t="memT">Що я про вас пам'ятаю</span></h2>
+    <div class="card" id="memList" style="padding:8px 16px"></div>
+    <button class="ghost" id="clearChat" data-t="clearChat">Очистити історію чату</button>
+    <button class="ghost" id="logout" data-t="logout">Вийти</button>
+    <button class="ghost danger" id="delAcc" data-t="del">Видалити акаунт і всі дані</button>
+    <p class="note" id="store"></p>
+  </div>
+
+  <nav id="nav"></nav>
+  <div class="toast" id="toast" hidden><p id="toastP"></p><button id="toastOk">OK</button></div>
+
+  <div class="sheet" id="evSheet" hidden>
+    <form id="evForm" novalidate>
+      <h3 data-t="newEv">Нова подія</h3>
+      <label for="eT" data-t="evTitle">Що потрібно зробити</label><input id="eT" maxlength="60">
+      <div class="g2"><div><label for="eD" data-t="evDate">Дата</label><input id="eD" type="date"></div><div><label for="eH" data-t="evTime">Час</label><input id="eH" type="time"></div></div>
+      <div class="g2"><div><label for="eR" data-t="evRep">Повтор</label><select id="eR"></select></div><div><label for="eK" data-t="evKind">Тип</label><select id="eK"></select></div></div>
+      <div class="err" id="evErr" role="alert"></div>
+      <div class="two"><button type="button" class="ghost" data-close style="background:var(--bg)" data-t="cancel">Скасувати</button><button class="btn" data-t="add">Додати</button></div>
+    </form>
+  </div>
+  <div class="sheet" id="dlg" hidden><div class="box2"><p data-t="confirm">Видалити акаунт і всі дані? Це не можна скасувати.</p><div class="two"><button class="ghost" data-close style="background:var(--bg)" data-t="cancel">Скасувати</button><button class="btn" id="dYes" style="background:var(--err)" data-t="delShort">Видалити</button></div></div></div>
+</section>
+
+</div>
+
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+{
+const TABS=[["vChat","tChat",'<path d="M4 5h16v11H8l-4 4z"/>'],["vCal","tCal",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],["vTasks","tTasks",'<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>'],["vRem","tRem",'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>'],["vProf","tProf",'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>']];
+const KINDS=["event","bill","car","bday"],REPS=["","d","w","m","y"];
+const T={
+uk:{heroT:"Ваш особистий секретар",heroP:"Скажіть, що потрібно — я запишу в календар, нагадаю вчасно й підкажу план на день.",signup:"Реєстрація",login:"Вхід",name:"Ім'я",email:"Email",pass:"Пароль",create:"Створити акаунт",enter:"Увійти",demoBtn:"Демо-вхід без реєстрації",testAcc:"Тестовий акаунт",
+tChat:"Помічник",tCal:"Календар",tTasks:"Завдання",tRem:"Нагадування",tProf:"Профіль",ph:"Напишіть або скажіть…",online:"на зв'язку",listening:"слухаю…",speaking:"говорю…",
+tasksT:"Завдання",shopT:"Список покупок",newTask:"Нове завдання",newShop:"Що купити",add:"Додати",cancel:"Скасувати",notifP:"Увімкніть сповіщення, щоб нагадування приходили навіть у фоні.",notifB:"Увімкнути",
+planT:"Тариф",setT:"Налаштування помічника",memT:"Що я про вас пам'ятаю",clearChat:"Очистити історію чату",logout:"Вийти",del:"Видалити акаунт і всі дані",confirm:"Видалити акаунт і всі дані? Це не можна скасувати.",delShort:"Видалити",
+newEv:"Нова подія",evTitle:"Що потрібно зробити",evDate:"Дата",evTime:"Час",evRep:"Повтор",evKind:"Тип",reps:["Без повтору","Щодня","Щотижня","Щомісяця","Щороку"],kinds:{event:"Подія",bill:"Оплата",car:"Авто",bday:"Дата"},
+eName:"Вкажіть ім'я",eEmail:"Некоректний email",ePass:"Пароль — мінімум 6 символів",eExists:"Такий email уже зареєстровано",eLogin:"Невірний email або пароль",eEv:"Вкажіть, що потрібно зробити",
+sug:["Які плани на завтра?","Нагадай завтра о 9:00 зателефонувати в страхову","Знайди вільний час завтра","Ранковий огляд","Додай молоко і хліб у список покупок","Яка погода?"],
+today:"Сьогодні",tomorrow:"Завтра",yest:"Вчора",loc:"uk-UA",noTime:"без часу",nothing:"Нічого не заплановано",overdue:"Прострочені завдання",upcoming:"Найближчі 7 днів",todayRem:"Сьогодні",remindAgain:"Нагадати через 15 хв",
+setF:{aname:"Ім'я помічника",voice:"Голос",vf:"Жіночий",vm:"Чоловічий",lang:"Мова",speak:"Озвучувати відповіді",morning:"Ранковий огляд",evening:"Вечірній огляд",save:"Зберегти",saved:"Збережено"},
+plansD:[["Basic","0 ₴","Поточний",["50 запитів до AI на день","Вбудований голос телефона","Календар і нагадування"]],["Premium","199 ₴/міс","7 днів безкоштовно",["Без лімітів","Преміум-голоси","Розумні рекомендації"]]],
+noMem:"Поки нічого. Скажіть «запам'ятай, що…»",cloudS:"Дані синхронізуються з хмарною базою",localS:"Дані зберігаються лише в цьому браузері",micNo:"Голосовий ввід недоступний у цьому браузері. Спробуйте Chrome або напишіть текстом.",
+remTitle:"Нагадування",demoAi:"Демо: команди розбирає вбудований парсер, без зовнішнього AI."},
+en:{heroT:"Your personal secretary",heroP:"Just say what you need — I'll put it in your calendar, remind you on time and plan your day.",signup:"Sign up",login:"Log in",name:"Name",email:"Email",pass:"Password",create:"Create account",enter:"Log in",demoBtn:"Try the demo without signing up",testAcc:"Test account",
+tChat:"Assistant",tCal:"Calendar",tTasks:"Tasks",tRem:"Reminders",tProf:"Profile",ph:"Type or say something…",online:"online",listening:"listening…",speaking:"speaking…",
+tasksT:"Tasks",shopT:"Shopping list",newTask:"New task",newShop:"Item to buy",add:"Add",cancel:"Cancel",notifP:"Turn on notifications so reminders reach you in the background.",notifB:"Turn on",
+planT:"Plan",setT:"Assistant settings",memT:"What I remember about you",clearChat:"Clear chat history",logout:"Log out",del:"Delete account and all data",confirm:"Delete your account and all data? This can't be undone.",delShort:"Delete",
+newEv:"New event",evTitle:"What needs doing",evDate:"Date",evTime:"Time",evRep:"Repeat",evKind:"Type",reps:["No repeat","Daily","Weekly","Monthly","Yearly"],kinds:{event:"Event",bill:"Payment",car:"Car",bday:"Date"},
+eName:"Enter your name",eEmail:"Invalid email",ePass:"Password needs 6+ characters",eExists:"This email is already registered",eLogin:"Wrong email or password",eEv:"Say what needs doing",
+sug:["What's on tomorrow?","Remind me tomorrow at 9am to call the insurance company","Find free time tomorrow","Morning brief","Add milk and bread to my shopping list","What's the weather?"],
+today:"Today",tomorrow:"Tomorrow",yest:"Yesterday",loc:"en-GB",noTime:"all day",nothing:"Nothing planned",overdue:"Overdue tasks",upcoming:"Next 7 days",todayRem:"Today",remindAgain:"Remind me in 15 min",
+setF:{aname:"Assistant name",voice:"Voice",vf:"Female",vm:"Male",lang:"Language",speak:"Speak replies",morning:"Morning brief",evening:"Evening brief",save:"Save",saved:"Saved"},
+plansD:[["Basic","€0","Current",["50 AI requests a day","Built-in phone voice","Calendar & reminders"]],["Premium","€4.99/mo","7-day free trial",["No limits","Premium voices","Smart suggestions"]]],
+noMem:"Nothing yet. Say “remember that…”",cloudS:"Data syncs with the cloud database",localS:"Data is stored in this browser only",micNo:"Voice input isn't available in this browser. Try Chrome or type instead.",
+remTitle:"Reminder",demoAi:"Demo: commands are handled by a built-in parser, no external AI."}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mem={};
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}};
+const save=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let lang=load("lira_lang",(navigator.language||"uk").startsWith("uk")?"uk":"en");
+let users=load("lira_users",{}),me=load("lira_session",null),mode="up",view="vChat",selDay=new Date(),speakingNow=false,listening=false;
+const t=x=>T[lang][x];
+const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const kd=k=>new Date(k+"T00:00");
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const today=()=>dkey(new Date());
+const nowHM=()=>{const d=new Date();return`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
+let idc=0;const uid=()=>Date.now()*100+(idc++%100);
+async function hash(p,salt){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=0;for(const c of salt+p)h=(h*31+c.charCodeAt(0))|0;return"x"+h}}
+const persist=()=>{const l={};for(const x in users)if(!users[x].cloud)l[x]=users[x];save("lira_users",l);sync()};
+const user=()=>users[me];
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+const fmtDay=k=>{if(k===today())return t("today");if(k===dkey(add(new Date(),1)))return t("tomorrow");if(k===dkey(add(new Date(),-1)))return t("yest");return kd(k).toLocaleDateString(t("loc"),{weekday:"short",day:"numeric",month:"short"})};
+const toMin=hm=>{const[a,b]=hm.split(":").map(Number);return a*60+b};
+const fromMin=m=>`${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+
+/* ---------- events ---------- */
+function occurs(e,k){if(k<e.date)return false;if(!e.rep)return e.date===k;const a=kd(e.date),b=kd(k);if(e.rep==="d")return true;if(e.rep==="w")return a.getDay()===b.getDay();if(e.rep==="m")return a.getDate()===b.getDate();if(e.rep==="y")return a.getDate()===b.getDate()&&a.getMonth()===b.getMonth();return false}
+function eventsOn(k){return user().events.filter(e=>occurs(e,k)&&!(e.skip||[]).includes(k)).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"))}
+function conflicts(ev){if(!ev.time)return[];const s=toMin(ev.time),e=s+(ev.dur||60);return eventsOn(ev.date).filter(o=>o.id!==ev.id&&o.time&&toMin(o.time)<e&&toMin(o.time)+(o.dur||60)>s)}
+function kindOf(s){s=s.toLowerCase();if(/оплат|рахун|комунал|кредит|bill|pay|invoice|rent/.test(s))return"bill";if(/мастил|шин|авто|машин|\bсто\b|техогляд|техобслуг|car|oil|tyre|tire/.test(s))return"car";if(/народжен|річниц|birthday|anniversary/.test(s))return"bday";return"event"}
+
+/* ---------- natural language parser ---------- */
+const MON_UK=["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"],MON_EN=["january","february","march","april","may","june","july","august","september","october","november","december"];
+const WD=[["неділ","sunday"],["понеділ","monday"],["вівтор","tuesday"],["серед","wednesday"],["четвер","thursday"],["п'ятниц","friday"],["субот","saturday"]];
+const L="\\p{L}'";
+function norm(s){return s.toLowerCase().replace(/[’ʼ`]/g,"'").replace(/\s+/g," ").trim()}
+function parseWhen(src){let r=" "+src+" ",d=null,tm=null,rep=null,m;
+ const cut=re=>{const x=r.match(re);if(x)r=r.replace(x[0]," ");return x};
+ if(m=cut(new RegExp(`(?<![${L}])(?:через|in)\\s+(\\d+|пів|одну|один|an?|one|half an?)?\\s*(хвилин\\S*|хв|годин\\S*|год|дн\\S*|день|тиж\\S*|minutes?|mins?|hours?|days?|weeks?)(?![${L}])`,"u"))){let n=parseFloat(m[1]);if(isNaN(n))n=/пів|half/.test(m[1]||"")?.5:1;const u=m[2],x=new Date();if(/^(хв|min)/.test(u)){x.setMinutes(x.getMinutes()+n);tm=fromMin(x.getHours()*60+x.getMinutes())}else if(/^(год|hour)/.test(u)){x.setMinutes(x.getMinutes()+Math.round(n*60));tm=fromMin(x.getHours()*60+x.getMinutes())}else if(/^(тиж|week)/.test(u))x.setDate(x.getDate()+7*n);else x.setDate(x.getDate()+n);d=x}
+ if(m=cut(/(щодня|кожного дня|кожен день|every ?day|daily)/))rep="d";else if(m=cut(/(щотижня|кожного тижня|every week|weekly)/))rep="w";else if(m=cut(/(щомісяця|щомісячно|кожного місяця|every month|monthly)/))rep="m";else if(m=cut(/(щороку|щорічно|кожного року|every year|yearly|annually)/))rep="y";
+ if(!d){if(cut(/(післязавтра|day after tomorrow)/))d=add(new Date(),2);else if(cut(new RegExp(`(?<![${L}])(завтра|tomorrow)(?![${L}])`,"u")))d=add(new Date(),1);else if(cut(/(сьогодні|today|tonight)/))d=new Date()}
+ if(!d&&(m=cut(new RegExp(`(?<![${L}])(?:(?:кожн\\S*|every)\\s+)?(?:(?:в|у|on|цього|this|наступн\\S*|next)\\s+)*(${WD.map(w=>w.join("|")).join("|")})\\S*`,"u")))){const i=WD.findIndex(w=>w.some(x=>m[1].startsWith(x)));let diff=(i-new Date().getDay()+7)%7;if(diff===0)diff=7;d=add(new Date(),diff);if(/кожн|every/.test(m[0]))rep="w"}
+ if(!d&&(m=cut(new RegExp(`(\\d{1,2})\\s+(${MON_UK.join("|")})|(${MON_EN.join("|")})\\s+(\\d{1,2})`,"u")))){const day=+(m[1]||m[4]),mon=m[2]?MON_UK.indexOf(m[2]):MON_EN.indexOf(m[3]);const x=new Date();x.setHours(0,0,0,0);x.setMonth(mon,day);if(x<new Date(new Date().toDateString()))x.setFullYear(x.getFullYear()+1);d=x}
+ if(!d&&(m=cut(/(?<![\d:.])(\d{1,2})(?:-?(?:го|е|th|st|nd|rd))?\s+(?:числа|of the month)/))){const x=new Date();x.setHours(0,0,0,0);x.setDate(+m[1]);if(x<new Date(new Date().toDateString()))x.setMonth(x.getMonth()+1);d=x}
+ if(!d&&(m=cut(/(?<![\d:])(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?(?![\d:])/))){const x=new Date();x.setHours(0,0,0,0);x.setMonth(+m[2]-1,+m[1]);if(m[3])x.setFullYear(+m[3]<100?2000+ +m[3]:+m[3]);else if(x<new Date(new Date().toDateString()))x.setFullYear(x.getFullYear()+1);d=x}
+ if(!tm){let h=null,mi=0,suf="";
+  if(m=cut(new RegExp(`(?<![${L}])(?:о|об|at|в|у|на)\\s+(\\d{1,2})(?:[:.](\\d{2}))?(?:\\s*-?\\s*(?:й|ій|ої|ю|у|ту|ти|ну|ни)(?![${L}]))?(?:\\s*годин\\S*)?\\s*(ранку|вечора|дня|ночі|am|pm|a\\.m\\.|p\\.m\\.)?(?![${L}\\d])`,"u"))){h=+m[1];mi=+(m[2]||0);suf=m[3]||""}
+  else if(m=cut(/(?<![\d.])(\d{1,2}):(\d{2})(?!\d)\s*(am|pm)?/)){h=+m[1];mi=+m[2];suf=m[3]||""}
+  else if(m=cut(/(?<![\d.])(\d{1,2})\s*(am|pm)(?![a-z])/)){h=+m[1];suf=m[2]}
+  if(h!==null&&h<24&&mi<60){if(/вечора|pm|p\.m/.test(suf)&&h<12)h+=12;else if(/дня/.test(suf)&&h<8)h+=12;else if(/ранку|am|a\.m/.test(suf)&&h===12)h=0;tm=fromMin(h*60+mi)}}
+ if(!tm&&(m=cut(/(вранці|зранку|in the morning)/)))tm="09:00";else if(!tm&&(m=cut(/(увечері|ввечері|in the evening)/)))tm="19:00";else if(!tm&&(m=cut(/(в обід|опівдні|at noon)/)))tm="13:00";
+ return{date:d?dkey(d):null,time:tm,rep,rest:r.replace(/\s+/g," ").trim()}}
+function cleanTitle(s){s=s.replace(/^(будь ласка,?|please,?)\s*/,"");
+ s=s.replace(/^(нагадай(те)?|нагадати|remind me|remind|створи(ти)?|додай|запиши|заплануй|постав|schedule|add|create|set( a)? reminder)\s*/,"");
+ s=s.replace(/^(мені|me|подію|нагадування|an? (event|reminder)( to)?)\s*/,"").replace(/^(мені)\s*/,"");
+ s=s.replace(/^(про те,? що|про те щоб|про|що треба|що потрібно|що|щоб|to|about|that i need to|that)\s+/,"").replace(/\s+(в|у|о|на|об|з|on|at|in|for|і|та|and)$/,"").replace(/^(і|та|а|and|then)\s+/,"");
+ return cap(s.replace(/[,.!?;:]+$/,"").replace(/^[,.\s]+/,"").trim())}
+
+function replyEvents(list){return list.map(e=>`• ${fmtDay(e.date)}${e.time?", "+e.time:""} — ${e.title}${e.rep?" ("+t("reps")[REPS.indexOf(e.rep)].toLowerCase()+")":""}`).join("\n")}
+function agenda(days,start){const out=[];for(let i=0;i<days;i++){const k=dkey(add(start,i)),ev=eventsOn(k);if(ev.length||days===1)out.push(`${fmtDay(k)}:${ev.length?"\n"+ev.map(e=>`• ${e.time||t("noTime")} — ${e.title}`).join("\n"):" "+t("nothing").toLowerCase()}`)}return out.length?out.join("\n\n"):t("nothing")}
+function freeSlots(k){const busy=eventsOn(k).filter(e=>e.time).map(e=>[toMin(e.time),toMin(e.time)+(e.dur||60)]).sort((a,b)=>a[0]-b[0]);let cur=9*60;if(k===today())cur=Math.max(cur,Math.ceil((new Date().getHours()*60+new Date().getMinutes())/30)*30);const out=[];for(const[s,e]of busy){if(s-cur>=60)out.push([cur,s]);cur=Math.max(cur,e)}if(20*60-cur>=60)out.push([cur,20*60]);return out}
+function weather(k){const d=kd(k),m=d.getMonth(),base=[-2,0,6,12,18,22,25,24,18,11,5,0][m],seed=(d.getDate()*7+m*3)%9;const tmp=base+seed-4,ws=lang==="uk"?["ясно","мінлива хмарність","хмарно","невеликий дощ",m<2||m>10?"сніг":"злива"]:["clear","partly cloudy","cloudy","light rain",m<2||m>10?"snow":"showers"];return{tmp,txt:ws[seed%5]}}
+function brief(kind){const u=user(),name=u.name,k=kind==="evening"?dkey(add(new Date(),1)):today(),ev=eventsOn(k),w=weather(k),openT=u.tasks.filter(x=>x.list==="tasks"&&!x.done).length,bills=ev.filter(e=>e.kind==="bill");
+ if(lang==="uk")return(kind==="evening"?`Добрий вечір, ${name}! Ось план на завтра (${fmtDay(k).toLowerCase()==="завтра"?kd(k).toLocaleDateString("uk-UA",{weekday:"long",day:"numeric",month:"long"}):fmtDay(k)}).`:`Доброго ранку, ${name}! Сьогодні ${kd(k).toLocaleDateString("uk-UA",{weekday:"long",day:"numeric",month:"long"})}.`)+`\nПогода: ${w.tmp>0?"+":""}${w.tmp}°, ${w.txt} (демо-прогноз).\n\n`+(ev.length?`Подій: ${ev.length}\n${ev.map(e=>`• ${e.time||t("noTime")} — ${e.title}`).join("\n")}`:"Подій немає — вільний день 🙂")+(openT?`\n\nНевиконаних завдань: ${openT}.`:"")+(bills.length?`\nНе забудьте про оплату: ${bills.map(b=>b.title).join(", ")}.`:"");
+ return(kind==="evening"?`Good evening, ${name}! Here's tomorrow's plan.`:`Good morning, ${name}! Today is ${kd(k).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}.`)+`\nWeather: ${w.tmp}°C, ${w.txt} (demo forecast).\n\n`+(ev.length?`${ev.length} event(s):\n${ev.map(e=>`• ${e.time||t("noTime")} — ${e.title}`).join("\n")}`:"Nothing scheduled — a free day 🙂")+(openT?`\n\nOpen tasks: ${openT}.`:"")+(bills.length?`\nDon't forget to pay: ${bills.map(b=>b.title).join(", ")}.`:"")}
+function findEvent(q){q=norm(q);const words=q.split(" ").filter(w=>w.length>=4).map(w=>w.slice(0,Math.max(4,w.length-2)));const list=user().events.filter(e=>{const n=norm(e.title);return n.includes(q)||words.some(w=>n.includes(w))});return list.sort((a,b)=>a.date.localeCompare(b.date)).find(e=>e.date>=today()||e.rep)||list[0]}
+
+function handle(raw){const u=user(),s=norm(raw),uk=lang==="uk",R=raw.replace(/[’ʼ`]/g,"'").replace(/\s+/g," ").trim(),O=x=>{if(!x)return x;const i=s.indexOf(x.toLowerCase());return cap(i>=0&&R.length===s.length?R.slice(i,i+x.length):x)};let m;
+ if(m=s.match(/^(запам'ятай|запамятай|remember that|remember)\s*,?\s*(що\s+|that\s+)?(.+)/)){const mt=O(m[3].replace(/[.!]+$/,""));u.mem.push({id:uid(),text:mt});return{text:uk?`Запам'ятала: «${mt}». Це можна переглянути чи видалити в профілі.`:`Got it, I'll remember: “${mt}”. You can review or delete it in your profile.`}}
+ if(/(список покупок|у покупки|в покупки|до покупок|shopping list)/.test(s)){let r=s.replace(/(додай|додати|запиши|внеси|купити|купи|add|put)\s*/g,"").replace(/(в|у|до|to|on)?\s*(мій\s+|my\s+)?(список покупок|покупки|покупок|shopping list)/g,"").replace(/[.!]/g,"");const items=r.split(/,|\s+і\s+|\s+та\s+|\s+and\s+/).map(x=>O(x.trim())).filter(Boolean);items.forEach(x=>u.tasks.push({id:uid(),title:x,done:false,list:"shop"}));return{text:items.length?(uk?`Додала в список покупок: ${items.join(", ")}.`:`Added to your shopping list: ${items.join(", ")}.`):(uk?"Що саме додати в список покупок?":"What should I add to the shopping list?")}}
+ if(m=s.match(/^(додай|створи|запиши|add|create)\s+(нове\s+|new\s+|a\s+)?(завдання|задачу|task)\s*:?\s*(.+)/)){const ttl=O(m[4].replace(/[.!]+$/,""));u.tasks.push({id:uid(),title:ttl,done:false,list:"tasks"});return{text:uk?`Додала завдання: «${ttl}».`:`Task added: “${ttl}”.`}}
+ if(m=s.match(/^(перенеси|пересунь|move|reschedule)\s+(.+?)\s+(на|to)\s+(.+)$/)){const e=findEvent(m[2]);if(!e)return{text:uk?`Не знайшла подію «${m[2]}». Перевірте назву в календарі.`:`I couldn't find “${m[2]}”. Check the name in your calendar.`};const w=parseWhen(m[4]);if(!w.date&&!w.time)return{text:uk?"На коли перенести? Наприклад: «на п'ятницю о 15:00».":"When to? For example: “to Friday at 3pm”."};if(w.date)e.date=w.date;if(w.time)e.time=w.time;e.done=false;const c=conflicts(e);return{text:(uk?`Перенесла «${e.title}» на ${fmtDay(e.date).toLowerCase()}${e.time?", "+e.time:""}.`:`Moved “${e.title}” to ${fmtDay(e.date)}${e.time?", "+e.time:""}.`),warn:c.length?(uk?`⚠ На цей час уже є: ${c.map(x=>x.time+" "+x.title).join(", ")}`:`⚠ Overlaps with: ${c.map(x=>x.time+" "+x.title).join(", ")}`):null}}
+ if(m=s.match(/^(видали|скасуй|прибери|cancel|delete|remove)\s+(.+)$/)){const e=findEvent(m[2].replace(/^(подію|нагадування|зустріч|event|reminder|the)\s+/,""));if(!e)return{text:uk?"Не знайшла такої події.":"I couldn't find that event."};u.events=u.events.filter(x=>x!==e);return{text:uk?`Видалила «${e.title}».`:`Deleted “${e.title}”.`}}
+ if(/(вільн|free time|free slot|when am i free|коли я вільн)/.test(s)){const w=parseWhen(s),k=w.date||today(),fs=freeSlots(k);return{text:fs.length?(uk?`${fmtDay(k)} ви вільні:\n`:`${fmtDay(k)} you're free:\n`)+fs.map(([a,b])=>`• ${fromMin(a)} – ${fromMin(b)}`).join("\n"):(uk?`${fmtDay(k)} вільних вікон з 9:00 до 20:00 немає.`:`${fmtDay(k)} there are no free slots between 9am and 8pm.`)}}
+ if(/(огляд|brief|доброго ранку|good morning)/.test(s))return{text:brief(/вечір|evening|завтра|tomorrow/.test(s)?"evening":"morning")};
+ if(/(погод|weather)/.test(s)){const w=parseWhen(s),k=w.date||today(),x=weather(k);return{text:uk?`${fmtDay(k)}: ${x.tmp>0?"+":""}${x.tmp}°, ${x.txt}. (Демо-прогноз — у робочій версії підключається погодний сервіс.)`:`${fmtDay(k)}: ${x.tmp}°C, ${x.txt}. (Demo forecast — the real app connects a weather service.)`}}
+ if(/(план|що в мене|що у мене|розклад|що заплановано|what'?s on|schedule for|my plans|agenda|plans for|what do i have)/.test(s)&&!/(нагадай|remind|заплануй)/.test(s)){if(/(тижд|week)/.test(s))return{text:agenda(7,new Date())};const w=parseWhen(s);return{text:agenda(1,w.date?kd(w.date):new Date())}}
+ if(/^(привіт|вітаю|добрий день|hi|hello|hey)/.test(s))return{text:uk?`Привіт, ${u.name}! Чим допомогти? Наприклад: «Нагадай завтра о 9 зателефонувати лікарю».`:`Hi ${u.name}! How can I help? For example: “Remind me tomorrow at 9 to call the doctor”.`};
+ if(/^(дякую|спасибі|thanks|thank you)/.test(s))return{text:uk?"Завжди рада допомогти 🙂":"Happy to help 🙂"};
+ const trig=/(нагад|remind|створ|додай|запиш|заплан|постав|schedule|add|create|зустріч|meeting|зателефон|call|оплат|pay)/.test(s);
+ const clauses=s.split(/\s*(?:,\s*)?(?:(?<![\p{L}'])а(?![\p{L}'])|а також|а ще|і ще|і потім|потім|and then|and also|;)\s+/u).map(x=>x.trim()).filter(x=>x.length>2);
+ const created=[],warns=[];
+ for(const c of clauses){const w=parseWhen(c);if(!w.date&&!w.time&&!w.rep&&!trig)continue;const title=O(cleanTitle(w.rest));if(!title||title.length<2)continue;
+  let date=w.date||today();if(!w.date&&w.time&&w.time<nowHM()&&!w.rep)date=dkey(add(new Date(),1));
+  const kind=kindOf(title),ev={id:uid(),title,date,time:w.time,dur:60,rep:w.rep||(kind==="bday"?"y":null),kind,remind:!!w.time,done:false};
+  const c2=conflicts(ev);if(c2.length)warns.push(uk?`⚠ ${fmtDay(date)} о ${w.time} вже є: ${c2.map(x=>x.title).join(", ")}. Можу перенести — скажіть «перенеси … на …».`:`⚠ ${fmtDay(date)} at ${w.time} you already have: ${c2.map(x=>x.title).join(", ")}. Say “move … to …” to reschedule.`);
+  u.events.push(ev);created.push(ev)}
+ if(created.length)return{text:(uk?`Готово! Записала в календар і нагадаю вчасно:\n`:`Done! Added to your calendar, I'll remind you on time:\n`)+replyEvents(created),warn:warns.join("\n")||null,go:created[0].date};
+ return{text:uk?`Я поки вчуся 🙂 Спробуйте так:\n• «Нагадай завтра о 9-й зателефонувати до страхової, а в п'ятницю о 15:00 замінити мастило»\n• «Які плани на завтра?»\n• «Перенеси зустріч на четвер о 12»\n• «Знайди вільний час у середу»\n• «Додай молоко в список покупок»\n• «Запам'ятай, що я не п'ю каву»`:`I'm still learning 🙂 Try:\n• “Remind me tomorrow at 9 to call the insurance company, and on Friday at 3pm to change the oil”\n• “What's on tomorrow?”\n• “Move the meeting to Thursday at 12”\n• “Find free time on Wednesday”\n• “Add milk to my shopping list”\n• “Remember that I don't drink coffee”`}}
+
+/* ---------- voice ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+function pickVoice(){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[],pre=lang==="uk"?"uk":"en",list=vs.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(pre));if(!list.length)return null;const fem=/female|zira|samantha|victoria|karen|moira|tessa|lesya|milena|polina|google uk english female|natasha|ostap/i,male=/male|david|daniel|alex|fred|ostap|george|ryan/i;const want=user().set.voice==="m"?male:fem;return list.find(v=>want.test(v.name)&&!(user().set.voice==="f"&&/\bmale/i.test(v.name)&&!/female/i.test(v.name)))||list[0]}
+function speak(text){if(!user()||!user().set.speak||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/[•⚠🙂🎉]/g,"").replace(/\n+/g,". "));u.lang=lang==="uk"?"uk-UA":"en-GB";const v=pickVoice();if(v)u.voice=v;u.pitch=user().set.voice==="m"?.85:1.1;u.rate=1;u.onstart=()=>{speakingNow=true;status()};u.onend=u.onerror=()=>{speakingNow=false;status()};speechSynthesis.speak(u)}catch(e){}}
+function status(){$("aStatus").textContent=listening?t("listening"):speakingNow?t("speaking"):t("online");$("ava").classList.toggle("live",listening||speakingNow)}
+function toggleMic(){if(!SR){aiSay(t("micNo"),null,false);return}if(listening){rec&&rec.stop();return}try{rec=new SR();rec.lang=lang==="uk"?"uk-UA":"en-US";rec.interimResults=true;rec.onresult=e=>{const r=[...e.results].map(x=>x[0].transcript).join(" ");$("msg").value=r;sendVis();if(e.results[e.results.length-1].isFinal){rec.stop();send(r)}};rec.onend=()=>{listening=false;$("mic").classList.remove("rec");status()};rec.onerror=()=>{listening=false;$("mic").classList.remove("rec");status()};rec.start();listening=true;$("mic").classList.add("rec");status()}catch(e){aiSay(t("micNo"),null,false)}}
+
+/* ---------- chat ---------- */
+function push(from,text,warn){user().chat.push({id:uid(),from,text,warn:warn||null,ts:Date.now()});if(user().chat.length>120)user().chat=user().chat.slice(-120)}
+function aiSay(text,warn,doSpeak=true){push("ai",text,warn);persist();renderChat();if(doSpeak)speak(text+(warn?". "+warn:""))}
+function send(text){text=(text||"").trim();if(!text)return;push("me",text);$("msg").value="";sendVis();renderChat();const r=handle(text);persist();setTimeout(()=>{aiSay(r.text,r.warn);if(r.go)selDay=kd(r.go)},350)}
+function renderChat(){const u=user();$("chat").innerHTML=u.chat.map(c=>`<div class="msg ${c.from}">${esc(c.text)}${c.warn?`<span class="warn">${esc(c.warn)}</span>`:""}<span class="tm">${new Date(c.ts).toLocaleTimeString(t("loc"),{hour:"2-digit",minute:"2-digit"})}</span></div>`).join("");const v=$("vChat");v.scrollTop=v.scrollHeight}
+function sendVis(){const has=!!$("msg").value.trim();$("sendBtn").hidden=!has;$("mic").hidden=has}
+
+/* ---------- screens ---------- */
+function langBtns(){const h=["uk","en"].map(l=>`<button type="button" data-l="${l}" class="${l===lang?"on":""}">${l==="uk"?"UA":"EN"}</button>`).join("");$("langA").innerHTML=h}
+function i18n(){document.documentElement.lang=lang;document.querySelectorAll("[data-t]").forEach(e=>{const v=t(e.dataset.t);if(typeof v==="string")e.textContent=v});document.querySelectorAll("[data-tp]").forEach(e=>e.placeholder=t(e.dataset.tp));$("authBtn").textContent=mode==="up"?t("create"):t("enter");langBtns()}
+function setMode(m){mode=m;$("tabUp").classList.toggle("on",m==="up");$("tabIn").classList.toggle("on",m==="in");$("nameWrap").hidden=m==="in";$("fPass").autocomplete=m==="up"?"new-password":"current-password";$("authErr").textContent="";i18n()}
+function fresh(name){return{name,set:{aname:lang==="uk"?"Ліра":"Lira",voice:"f",speak:false,morning:"08:00",evening:"21:00"},events:[],tasks:[],mem:[],chat:[],notif:{},briefs:{}}}
+
+function render(){i18n();const logged=me&&users[me];$("authView").hidden=!!logged;$("appView").hidden=!logged;if(!logged)return;const u=user();
+ $("aName").textContent=u.set.aname;$("ava").textContent=u.set.aname[0].toUpperCase();status();$("speakBtn").classList.toggle("on",!!u.set.speak);
+ $("nav").innerHTML=TABS.map(([v,k,ic])=>`<button data-v="${v}" class="${v===view?"on":""}"><svg viewBox="0 0 24 24">${ic}</svg>${t(k)}</button>`).join("");
+ TABS.forEach(([v])=>$(v).hidden=v!==view);$("chatBar").hidden=view!=="vChat";
+ if(view==="vChat"){renderChat();$("sug").innerHTML=t("sug").map(x=>`<button type="button" data-sug="${esc(x)}">${esc(x)}</button>`).join("")}
+ if(view==="vCal"){const ws=add(selDay,-((selDay.getDay()+6)%7));$("calMonth").textContent=selDay.toLocaleDateString(t("loc"),{month:"long",year:"numeric"});
+  $("week").innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=add(ws,i),k=dkey(d);return`<button data-day="${k}" class="${k===dkey(selDay)?"on":""} ${k===today()?"today":""} ${eventsOn(k).length?"has":""}"><small>${d.toLocaleDateString(t("loc"),{weekday:"short"})}</small>${d.getDate()}<i></i></button>`}).join("");
+  const k=dkey(selDay),ev=eventsOn(k);$("dayTitle").textContent=cap(selDay.toLocaleDateString(t("loc"),{weekday:"long",day:"numeric",month:"long"}));
+  $("dayList").innerHTML=ev.length?ev.map(e=>{const c=conflicts({...e,date:k});return`<div class="ev"><div class="time">${e.time||"—"}</div><div class="t"><div class="n">${esc(e.title)}</div><div class="s"><span class="tag ${e.kind}">${t("kinds")[e.kind]}</span>${e.rep?t("reps")[REPS.indexOf(e.rep)]:""}${c.length?` · ⚠ ${lang==="uk"?"збіг часу":"overlap"}`:""}</div></div><button class="x" data-dele="${e.id}" data-k="${k}" aria-label="×">×</button></div>`}).join(""):`<div class="empty">${t("nothing")}</div>`}
+ if(view==="vTasks"){const row=x=>`<div class="row ${x.done?"done":""}"><button class="chk ${x.done?"on":""}" data-tg="${x.id}" aria-label="✓">${x.done?"✓":""}</button><div class="t">${esc(x.title)}</div><button class="x" data-delt="${x.id}" aria-label="×">×</button></div>`;
+  for(const[l,el,c]of[["tasks","lTasks","cTasks"],["shop","lShop","cShop"]]){const xs=u.tasks.filter(x=>x.list===l);$(el).innerHTML=xs.map(row).join("")||`<p class="s" style="color:var(--mute);margin:4px">—</p>`;$(c).textContent=`${xs.filter(x=>!x.done).length}/${xs.length}`}}
+ if(view==="vRem"){$("notifBanner").hidden=!("Notification" in window)||Notification.permission!=="default";const k=today(),tod=eventsOn(k).filter(e=>e.time),up=[];for(let i=1;i<8;i++){const kk=dkey(add(new Date(),i));eventsOn(kk).filter(e=>e.time).forEach(e=>up.push({...e,_k:kk}))}const od=u.tasks.filter(x=>x.list==="tasks"&&!x.done);
+  const evRow=(e,kk)=>`<div class="ev"><div class="time">${e.time}</div><div class="t"><div class="n">${esc(e.title)}</div><div class="s">${kk?fmtDay(kk):(e.time<nowHM()?(lang==="uk"?"вже минуло":"passed"):(lang==="uk"?"сьогодні":"today"))}${e.rep?" · "+t("reps")[REPS.indexOf(e.rep)]:""}</div></div></div>`;
+  $("remList").innerHTML=`<h2 class="sec">${t("todayRem")}</h2>${tod.length?tod.map(e=>evRow(e)).join(""):`<div class="empty">${t("nothing")}</div>`}<h2 class="sec">${t("upcoming")}</h2>${up.length?up.map(e=>evRow(e,e._k)).join(""):`<div class="empty">${t("nothing")}</div>`}${od.length?`<h2 class="sec">${t("overdue")}</h2><div class="card" style="padding:6px 14px">${od.map(x=>`<div class="row"><div class="t">${esc(x.title)}</div><button class="ghost" style="width:auto;margin:0;min-height:40px;padding:6px 12px;font-size:14px;background:var(--t2);color:var(--t)" data-snooze="${x.id}">${t("remindAgain")}</button></div>`).join("")}</div>`:""}`}
+ if(view==="vProf"){$("pAva").textContent=u.name[0].toUpperCase();$("pName").textContent=u.name;$("pEmail").textContent=me;
+  $("plans").innerHTML=t("plansD").map((p,i)=>`<div class="plan ${i===0?"on":""}"><b>${p[0]}</b><div class="p">${p[1]}</div><span class="tag">${p[2]}</span><ul>${p[3].map(x=>`<li>${x}</li>`).join("")}</ul></div>`).join("");
+  const f=t("setF");if(!$("setForm").contains(document.activeElement))$("setForm").innerHTML=`<label for="sA" style="margin-top:0">${f.aname}</label><input id="sA" maxlength="16" value="${esc(u.set.aname)}"><div class="g2"><div><label for="sV">${f.voice}</label><select id="sV"><option value="f" ${u.set.voice==="f"?"selected":""}>${f.vf}</option><option value="m" ${u.set.voice==="m"?"selected":""}>${f.vm}</option></select></div><div><label for="sL">${f.lang}</label><select id="sL"><option value="uk" ${lang==="uk"?"selected":""}>Українська</option><option value="en" ${lang==="en"?"selected":""}>English</option></select></div><div><label for="sM">${f.morning}</label><input id="sM" type="time" value="${u.set.morning}"></div><div><label for="sE">${f.evening}</label><input id="sE" type="time" value="${u.set.evening}"></div></div><label class="chkl"><input type="checkbox" id="sS" ${u.set.speak?"checked":""}>${f.speak}</label><button class="btn">${f.save}</button><div class="ok" id="setOk" role="status"></div><p class="demoNote">${t("demoAi")}</p>`;
+  $("memList").innerHTML=u.mem.length?u.mem.map(x=>`<div class="row"><div class="t">${esc(x.text)}</div><button class="x" data-delm="${x.id}" aria-label="×">×</button></div>`).join(""):`<p style="color:var(--mute);margin:8px 0">${t("noMem")}</p>`}}
+
+/* ---------- reminders & briefs ---------- */
+function toast(text){$("toastP").textContent=text;$("toast").hidden=false}
+function tick(){const u=me&&users[me];if(!u)return;const k=today(),now=nowHM();let ch=false;
+ for(const e of eventsOn(k)){if(!e.time||!e.remind)continue;const key=e.id+"_"+k;if(u.notif[key])continue;const diff=toMin(e.time)-toMin(now);if(diff<=0&&diff>-30){u.notif[key]=1;ch=true;const msg=`${t("remTitle")}: ${e.time} — ${e.title}`;toast(msg);aiSay((lang==="uk"?"⏰ Нагадую: ":"⏰ Reminder: ")+e.title+` (${e.time})`);try{if("Notification" in window&&Notification.permission==="granted")new Notification(u.set.aname,{body:msg})}catch(x){}}else if(diff<=-30)u.notif[key]=1}
+ if(!u.briefs["m"+k]&&now>=u.set.morning&&now<"12:00"){u.briefs["m"+k]=1;aiSay(brief("morning"),null,false);ch=true}
+ if(!u.briefs["e"+k]&&now>=u.set.evening){u.briefs["e"+k]=1;aiSay(brief("evening"),null,false);ch=true}
+ if(ch)persist()}
+setInterval(tick,20000);
+
+/* ---------- events ---------- */
+async function submitAuth(e){e.preventDefault();const name=$("fName").value.trim(),email=$("fEmail").value.trim().toLowerCase(),pass=$("fPass").value,err=$("authErr");
+ if(mode==="up"&&!name)return err.textContent=t("eName");if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return err.textContent=t("eEmail");if(pass.length<6)return err.textContent=t("ePass");
+ if(sb)return cloudAuth(name,email,pass,err);
+ if(mode==="up"){if(users[email])return err.textContent=t("eExists");const salt=Math.random().toString(36).slice(2);users[email]={...fresh(name),salt,hash:await hash(pass,salt)};persist()}else{const u=users[email];if(!u||u.hash!==await hash(pass,u.salt))return err.textContent=t("eLogin")}
+ me=email;save("lira_session",me);$("authForm").reset();enterApp()}
+function enterApp(){view="vChat";const u=user();if(!u.chat.length)push("ai",lang==="uk"?`Привіт, ${u.name}! Я ${u.set.aname}, ваш особистий помічник. Скажіть або напишіть, що потрібно — наприклад: «Нагадай завтра о 9-й зателефонувати до страхової, а в п'ятницю о 15:00 замінити мастило».`:`Hi ${u.name}! I'm ${u.set.aname}, your personal assistant. Say or type what you need — for example: “Remind me tomorrow at 9 to call the insurance company, and on Friday at 3pm to change the oil”.`);persist();render();tick()}
+const closeAll=()=>document.querySelectorAll(".sheet").forEach(s=>s.hidden=true);
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.l){lang=b.dataset.l;save("lira_lang",lang);render();return}
+ if(b.dataset.v){view=b.dataset.v;render();return}
+ if(b.dataset.sug){send(b.dataset.sug);return}
+ if(b.dataset.day){selDay=kd(b.dataset.day);render();return}
+ if(b.dataset.wk){selDay=add(selDay,7*b.dataset.wk);render();return}
+ const u=user();
+ if(b.dataset.dele){const ev=u.events.find(x=>x.id==b.dataset.dele);if(ev&&ev.rep){ev.skip=[...(ev.skip||[]),b.dataset.k]}else u.events=u.events.filter(x=>x.id!=b.dataset.dele);persist();render()}
+ else if(b.dataset.tg){const x=u.tasks.find(x=>x.id==b.dataset.tg);x.done=!x.done;persist();render()}
+ else if(b.dataset.delt){u.tasks=u.tasks.filter(x=>x.id!=b.dataset.delt);persist();render()}
+ else if(b.dataset.delm){u.mem=u.mem.filter(x=>x.id!=b.dataset.delm);persist();render()}
+ else if(b.dataset.snooze){const x=u.tasks.find(x=>x.id==b.dataset.snooze),d=new Date();d.setMinutes(d.getMinutes()+15);u.events.push({id:uid(),title:x.title,date:dkey(d),time:fromMin(d.getHours()*60+d.getMinutes()),dur:15,rep:null,kind:"event",remind:true,done:false});persist();b.textContent=lang==="uk"?"✓ Нагадаю о "+fromMin(d.getHours()*60+d.getMinutes()):"✓ At "+fromMin(d.getHours()*60+d.getMinutes());b.disabled=true}
+ else if("close" in b.dataset)closeAll()});
+$("comp").addEventListener("submit",e=>{e.preventDefault();send($("msg").value)});
+$("msg").addEventListener("input",sendVis);
+$("mic").onclick=toggleMic;
+$("speakBtn").onclick=()=>{const u=user();u.set.speak=!u.set.speak;persist();render();if(!u.set.speak&&window.speechSynthesis)speechSynthesis.cancel()};
+$("toastOk").onclick=()=>$("toast").hidden=true;
+$("notifBtn").onclick=async()=>{try{await Notification.requestPermission()}catch(e){}render()};
+$("addEv").onclick=()=>{$("evForm").reset();$("eD").value=dkey(selDay);$("evErr").textContent="";$("eR").innerHTML=REPS.map((r,i)=>`<option value="${r}">${t("reps")[i]}</option>`).join("");$("eK").innerHTML=KINDS.map(x=>`<option value="${x}">${t("kinds")[x]}</option>`).join("");$("evSheet").hidden=false};
+$("evForm").addEventListener("submit",e=>{e.preventDefault();const ttl=$("eT").value.trim();if(!ttl)return $("evErr").textContent=t("eEv");const ev={id:uid(),title:cap(ttl),date:$("eD").value||dkey(selDay),time:$("eH").value||null,dur:60,rep:$("eR").value||null,kind:$("eK").value,remind:!!$("eH").value,done:false};user().events.push(ev);persist();closeAll();selDay=kd(ev.date);render()});
+document.querySelectorAll("form.inl").forEach(f=>f.addEventListener("submit",e=>{e.preventDefault();const i=f.querySelector("input"),v=i.value.trim();if(!v)return;user().tasks.push({id:uid(),title:cap(v),done:false,list:f.dataset.list});i.value="";persist();render()}));
+$("setForm").addEventListener("submit",e=>{e.preventDefault();const u=user();u.set.aname=$("sA").value.trim()||u.set.aname;u.set.voice=$("sV").value;u.set.morning=$("sM").value||"08:00";u.set.evening=$("sE").value||"21:00";u.set.speak=$("sS").checked;lang=$("sL").value;save("lira_lang",lang);persist();document.activeElement.blur();render();$("setOk").textContent=t("setF").saved});
+$("clearChat").onclick=()=>{user().chat=[];persist();enterApp()};
+$("tabUp").onclick=()=>setMode("up");$("tabIn").onclick=()=>setMode("in");
+$("authForm").addEventListener("submit",submitAuth);
+$("logout").onclick=()=>{if(users[me]&&users[me].cloud){sb.auth.signOut();delete users[me];cloudId=null}me=null;save("lira_session",null);setMode("in");render()};
+$("delAcc").onclick=()=>$("dlg").hidden=false;
+$("dYes").onclick=()=>{if(users[me]&&users[me].cloud){sb.rpc("delete_user").then(()=>sb.auth.signOut());cloudId=null}delete users[me];persist();me=null;save("lira_session",null);closeAll();setMode("up");render()};
+addEventListener("keydown",e=>{if(e.key==="Escape"){closeAll();$("toast").hidden=true}});
+document.querySelectorAll(".sheet").forEach(s=>s.addEventListener("click",e=>{if(e.target===s)s.hidden=true}));
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
+
+const DEMO="demo@lira.app";
+async function seedDemo(){if(users[DEMO])return;const uk=lang==="uk",D=n=>dkey(add(new Date(),n)),wd=n=>{const x=new Date();let diff=(n-x.getDay()+7)%7||7;return dkey(add(x,diff))};
+ const ev=(title,date,time,kind,rep,dur)=>({id:uid(),title,date,time,dur:dur||60,rep:rep||null,kind:kind||"event",remind:!!time,done:false});
+ const u={...fresh("Demo"),salt:"demo",hash:await hash("demo1234","demo")};u.set.speak=false;
+ u.events=uk?[ev("Стендап з командою",D(-30),"10:00","event","w",30),ev("Зустріч з клієнтом",D(0),"14:00"),ev("Забрати дитину зі школи",D(0),"16:30"),ev("Стоматолог",D(1),"11:30"),ev("Оплатити інтернет",D(2),"10:00","bill"),ev("Записатися на шиномонтаж",wd(5),"18:00","car"),ev("День народження мами",D(4),null,"bday","y"),ev("Тренування",D(-14),"19:00","event","w"),ev("Оплата комуналки",D(-20),"12:00","bill","m")]
+ :[ev("Team stand-up",D(-30),"10:00","event","w",30),ev("Client meeting",D(0),"14:00"),ev("Pick up kids from school",D(0),"16:30"),ev("Dentist",D(1),"11:30"),ev("Pay the internet bill",D(2),"10:00","bill"),ev("Book a tyre change",wd(5),"18:00","car"),ev("Mum's birthday",D(4),null,"bday","y"),ev("Gym",D(-14),"19:00","event","w"),ev("Utilities payment",D(-20),"12:00","bill","m")];
+ u.tasks=(uk?[["Підготувати звіт",0,"tasks"],["Записатися на техогляд",0,"tasks"],["Купити подарунок мамі",0,"tasks"],["Відправити документи бухгалтеру",1,"tasks"],["Молоко",0,"shop"],["Хліб",1,"shop"],["Яйця",0,"shop"],["Кава",0,"shop"]]:[["Prepare the report",0,"tasks"],["Book a car inspection",0,"tasks"],["Buy a present for mum",0,"tasks"],["Send documents to the accountant",1,"tasks"],["Milk",0,"shop"],["Bread",1,"shop"],["Eggs",0,"shop"],["Coffee",0,"shop"]]).map(([title,d,list])=>({id:uid(),title,done:!!d,list}));
+ u.mem=(uk?["Віддаю перевагу зустрічам після 10:00","Машина — Skoda Octavia, ТО кожні 10 000 км","Мама святкує день народження вдома"]:["Prefers meetings after 10am","Car is a Skoda Octavia, service every 10,000 km","Mum celebrates her birthday at home"]).map(text=>({id:uid(),text}));
+ users[DEMO]=u;persist()}
+$("demoBtn").onclick=async()=>{await seedDemo();me=DEMO;save("lira_session",me);const u=user();if(!u.chat.length){push("ai",brief("morning"))}enterApp()};
+seedDemo();setMode("up");render();if(me&&users[me])enterApp();
+
+var sb=null,cloudId=null,syncT=0;{const cfg=window.APP_CONFIG||{};if(cfg.supabaseUrl&&cfg.supabaseAnonKey&&window.supabase)sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey)}
+const APP="lira";
+const CL={uk:{conf:"Майже готово! Підтвердіть email за посиланням у листі й увійдіть.",net:"Немає з'єднання з сервером, спробуйте ще раз"},en:{conf:"Almost done! Confirm your email via the link we sent, then log in.",net:"Can't reach the server, please try again"}};
+const cl=x=>CL[lang][x];
+function strip(u){const{cloud,...r}=u;return r}
+function sync(){if(!sb||!cloudId||!users[me]||!users[me].cloud)return;clearTimeout(syncT);const id=cloudId,d=strip(users[me]);syncT=setTimeout(()=>sb.from("app_data").upsert({user_id:id,app:APP,data:d,updated_at:new Date().toISOString()},{onConflict:"user_id,app"}).then(({error})=>{if(error)console.warn(error)}),400)}
+async function loadCloud(u){const{data,error}=await sb.from("app_data").select("data").eq("app",APP).eq("user_id",u.id).maybeSingle();if(error)throw error;const email=u.email.toLowerCase();cloudId=u.id;users[email]=data?{...data.data,cloud:true}:{...fresh((u.user_metadata&&u.user_metadata.name)||email.split("@")[0]),cloud:true};me=email;if(!data)sync()}
+async function cloudAuth(name,email,pass,err){try{if(mode==="up"){const{data,error}=await sb.auth.signUp({email,password:pass,options:{data:{name}}});if(error)return err.textContent=error.message;if(!data.session){setMode("in");$("fEmail").value=email;err.textContent=cl("conf");return}await loadCloud(data.user)}else{const{data,error}=await sb.auth.signInWithPassword({email,password:pass});if(error)return err.textContent=t("eLogin");await loadCloud(data.user)}$("authForm").reset();enterApp()}catch(x){console.warn(x);err.textContent=cl("net")}}
+const baseRender=render;render=function(){baseRender();const s=$("store");if(s)s.textContent=users[me]&&users[me].cloud?t("cloudS"):t("localS")};
+render();
+if(/[?&]demo\b/.test(location.search)){$("demoBtn").click();try{history.replaceState(null,"",location.pathname)}catch(e){}}
+else if(sb)sb.auth.getSession().then(async({data})=>{if(data.session){try{await loadCloud(data.session.user);enterApp()}catch(x){console.warn(x)}}});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

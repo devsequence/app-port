@@ -4,6 +4,7 @@ Two mobile-first web app demos by Bohdan Slipak ([slipakdev.site](https://slipak
 
 | App | What it does |
 |---|---|
+| [Lira](lira/) | Personal AI assistant demo: chat by text or voice, reminders and calendar from natural language (UA/EN), tasks & shopping list, morning/evening briefs, conflict warnings |
 | [Arcana](app/) | Tarot × numerology app (React + TypeScript, Vite build), content from WordPress REST API; live at numberarcana.com/app |
 | [Forma](forma/) | Gym & nutrition: profile (age, weight, height, goal), calorie & macro targets, weekly program, workout mode with sets/weights, food diary, weight progress |
 | [Kopiyka](kopiyka/) | Personal finance: cards with balances, expenses & income, monthly budget, collapsible day-by-day transactions, analytics, demo bank connection |

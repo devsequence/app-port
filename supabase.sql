@@ -2,7 +2,7 @@
 
 create table if not exists public.app_data (
   user_id uuid not null references auth.users(id) on delete cascade,
-  app text not null check (app in ('kroky', 'kopiyka', 'forma')),
+  app text not null check (app in ('kroky', 'kopiyka', 'forma', 'lira')),
   data jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now(),
   primary key (user_id, app)
