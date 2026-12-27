@@ -261,7 +261,7 @@ today:"Сьогодні",tomorrow:"Завтра",yest:"Вчора",loc:"uk-UA",n
 setF:{aname:"Ім'я помічника",voice:"Голос",vf:"Жіночий",vm:"Чоловічий",lang:"Мова",speak:"Озвучувати відповіді",morning:"Ранковий огляд",evening:"Вечірній огляд",save:"Зберегти",saved:"Збережено"},
 plansD:[["Basic","0 ₴","Поточний",["50 запитів до AI на день","Вбудований голос телефона","Календар і нагадування"]],["Premium","199 ₴/міс","7 днів безкоштовно",["Без лімітів","Преміум-голоси","Розумні рекомендації"]]],
 noMem:"Поки нічого. Скажіть «запам'ятай, що…»",cloudS:"Дані синхронізуються з хмарною базою",localS:"Дані зберігаються лише в цьому браузері",micNo:"Голосовий ввід недоступний у цьому браузері. Спробуйте Chrome або напишіть текстом.",
-remTitle:"Нагадування",demoAi:"Демо: команди розбирає вбудований парсер, без зовнішнього AI."},
+remTitle:"Нагадування",voiceOn:n=>`Привіт! Я ${n}. Тепер я озвучую відповіді.`,voiceOff:"Озвучку вимкнено",noVoice:"У вашій системі немає українського голосу. Відкрийте сайт у Microsoft Edge (там є голоси Остап і Поліна) або встановіть український голос: Windows → Параметри → Час і мова → Мовлення → Додати голоси.",demoAi:"Демо: команди розбирає вбудований парсер, без зовнішнього AI."},
 en:{heroT:"Your personal secretary",heroP:"Just say what you need — I'll put it in your calendar, remind you on time and plan your day.",signup:"Sign up",login:"Log in",name:"Name",email:"Email",pass:"Password",create:"Create account",enter:"Log in",demoBtn:"Try the demo without signing up",testAcc:"Test account",
 tChat:"Assistant",tCal:"Calendar",tTasks:"Tasks",tRem:"Reminders",tProf:"Profile",ph:"Type or say something…",online:"online",listening:"listening…",speaking:"speaking…",
 tasksT:"Tasks",shopT:"Shopping list",newTask:"New task",newShop:"Item to buy",add:"Add",cancel:"Cancel",notifP:"Turn on notifications so reminders reach you in the background.",notifB:"Turn on",
@@ -273,7 +273,7 @@ today:"Today",tomorrow:"Tomorrow",yest:"Yesterday",loc:"en-GB",noTime:"all day",
 setF:{aname:"Assistant name",voice:"Voice",vf:"Female",vm:"Male",lang:"Language",speak:"Speak replies",morning:"Morning brief",evening:"Evening brief",save:"Save",saved:"Saved"},
 plansD:[["Basic","€0","Current",["50 AI requests a day","Built-in phone voice","Calendar & reminders"]],["Premium","€4.99/mo","7-day free trial",["No limits","Premium voices","Smart suggestions"]]],
 noMem:"Nothing yet. Say “remember that…”",cloudS:"Data syncs with the cloud database",localS:"Data is stored in this browser only",micNo:"Voice input isn't available in this browser. Try Chrome or type instead.",
-remTitle:"Reminder",demoAi:"Demo: commands are handled by a built-in parser, no external AI."}};
+remTitle:"Reminder",voiceOn:n=>`Hi! I'm ${n}. I'll read my replies out loud now.`,voiceOff:"Voice replies off",noVoice:"No English voice found on this system. Try Chrome or Edge, or add a voice in your system speech settings.",demoAi:"Demo: commands are handled by a built-in parser, no external AI."}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const mem={};
@@ -363,8 +363,13 @@ function handle(raw){const u=user(),s=norm(raw),uk=lang==="uk",R=raw.replace(/[�
 
 /* ---------- voice ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
-function pickVoice(){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[],pre=lang==="uk"?"uk":"en",list=vs.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(pre));if(!list.length)return null;const fem=/female|zira|samantha|victoria|karen|moira|tessa|lesya|milena|polina|google uk english female|natasha|ostap/i,male=/male|david|daniel|alex|fred|ostap|george|ryan/i;const want=user().set.voice==="m"?male:fem;return list.find(v=>want.test(v.name)&&!(user().set.voice==="f"&&/\bmale/i.test(v.name)&&!/female/i.test(v.name)))||list[0]}
-function speak(text){if(!user()||!user().set.speak||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/[•⚠🙂🎉]/g,"").replace(/\n+/g,". "));u.lang=lang==="uk"?"uk-UA":"en-GB";const v=pickVoice();if(v)u.voice=v;u.pitch=user().set.voice==="m"?.85:1.1;u.rate=1;u.onstart=()=>{speakingNow=true;status()};u.onend=u.onerror=()=>{speakingNow=false;status()};speechSynthesis.speak(u)}catch(e){}}
+function pickVoice(){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[],pre=lang==="uk"?"uk":"en",list=vs.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(pre));if(!list.length)return null;const fem=/polina|lesya|female|zira|samantha|victoria|karen|moira|tessa|milena|natasha|sonia|libby|aria|jenny/i,male=/ostap|\bmale|david|daniel|alex|fred|george|ryan|guy/i;const want=user().set.voice==="m"?male:fem;return list.find(v=>want.test(v.name)&&!(user().set.voice==="f"&&/\bmale/i.test(v.name)&&!/female/i.test(v.name)))||list[0]}
+let warnedVoice=false;
+function hasVoice(){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];if(!vs.length)return true;return vs.some(v=>v.lang&&v.lang.toLowerCase().startsWith(lang==="uk"?"uk":"en"))}
+function speak(text,force){if(!user()||(!user().set.speak&&!force)||!window.speechSynthesis)return;try{
+ if(!hasVoice()&&!warnedVoice){warnedVoice=true;toast(t("noVoice"));if(lang==="uk")return}
+ speechSynthesis.cancel();const v=pickVoice(),parts=text.replace(/[•⚠🙂🎉⏰]/g,"").replace(/:\s*\n/g,": ").replace(/\n+/g,". ").replace(/\.\s*\./g,".").match(/[^.!?]+[.!?]*/g)||[text];
+ parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p.trim());u.lang=lang==="uk"?"uk-UA":"en-GB";if(v)u.voice=v;u.pitch=user().set.voice==="m"?.85:1.1;u.rate=1;if(i===0)u.onstart=()=>{speakingNow=true;status()};if(i===parts.length-1)u.onend=u.onerror=()=>{speakingNow=false;status()};speechSynthesis.speak(u)})}catch(e){}}
 function status(){$("aStatus").textContent=listening?t("listening"):speakingNow?t("speaking"):t("online");$("ava").classList.toggle("live",listening||speakingNow)}
 function toggleMic(){if(!SR){aiSay(t("micNo"),null,false);return}if(listening){rec&&rec.stop();return}try{rec=new SR();rec.lang=lang==="uk"?"uk-UA":"en-US";rec.interimResults=true;rec.onresult=e=>{const r=[...e.results].map(x=>x[0].transcript).join(" ");$("msg").value=r;sendVis();if(e.results[e.results.length-1].isFinal){rec.stop();send(r)}};rec.onend=()=>{listening=false;$("mic").classList.remove("rec");status()};rec.onerror=()=>{listening=false;$("mic").classList.remove("rec");status()};rec.start();listening=true;$("mic").classList.add("rec");status()}catch(e){aiSay(t("micNo"),null,false)}}
 
@@ -379,7 +384,7 @@ function sendVis(){const has=!!$("msg").value.trim();$("sendBtn").hidden=!has;$(
 function langBtns(){const h=["uk","en"].map(l=>`<button type="button" data-l="${l}" class="${l===lang?"on":""}">${l==="uk"?"UA":"EN"}</button>`).join("");$("langA").innerHTML=h}
 function i18n(){document.documentElement.lang=lang;document.querySelectorAll("[data-t]").forEach(e=>{const v=t(e.dataset.t);if(typeof v==="string")e.textContent=v});document.querySelectorAll("[data-tp]").forEach(e=>e.placeholder=t(e.dataset.tp));$("authBtn").textContent=mode==="up"?t("create"):t("enter");langBtns()}
 function setMode(m){mode=m;$("tabUp").classList.toggle("on",m==="up");$("tabIn").classList.toggle("on",m==="in");$("nameWrap").hidden=m==="in";$("fPass").autocomplete=m==="up"?"new-password":"current-password";$("authErr").textContent="";i18n()}
-function fresh(name){return{name,set:{aname:lang==="uk"?"Ліра":"Lira",voice:"f",speak:false,morning:"08:00",evening:"21:00"},events:[],tasks:[],mem:[],chat:[],notif:{},briefs:{}}}
+function fresh(name){return{name,set:{aname:lang==="uk"?"Ліра":"Lira",voice:"f",speak:true,morning:"08:00",evening:"21:00"},events:[],tasks:[],mem:[],chat:[],notif:{},briefs:{}}}
 
 function render(){i18n();const logged=me&&users[me];$("authView").hidden=!!logged;$("appView").hidden=!logged;if(!logged)return;const u=user();
  $("aName").textContent=u.set.aname;$("ava").textContent=u.set.aname[0].toUpperCase();status();$("speakBtn").classList.toggle("on",!!u.set.speak);
@@ -401,7 +406,7 @@ function render(){i18n();const logged=me&&users[me];$("authView").hidden=!!logge
   $("memList").innerHTML=u.mem.length?u.mem.map(x=>`<div class="row"><div class="t">${esc(x.text)}</div><button class="x" data-delm="${x.id}" aria-label="×">×</button></div>`).join(""):`<p style="color:var(--mute);margin:8px 0">${t("noMem")}</p>`}}
 
 /* ---------- reminders & briefs ---------- */
-function toast(text){$("toastP").textContent=text;$("toast").hidden=false}
+let toastT=0;function toast(text){$("toastP").textContent=text;$("toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$("toast").hidden=true,9000)}
 function tick(){const u=me&&users[me];if(!u)return;const k=today(),now=nowHM();let ch=false;
  for(const e of eventsOn(k)){if(!e.time||!e.remind)continue;const key=e.id+"_"+k;if(u.notif[key])continue;const diff=toMin(e.time)-toMin(now);if(diff<=0&&diff>-30){u.notif[key]=1;ch=true;const msg=`${t("remTitle")}: ${e.time} — ${e.title}`;toast(msg);aiSay((lang==="uk"?"⏰ Нагадую: ":"⏰ Reminder: ")+e.title+` (${e.time})`);try{if("Notification" in window&&Notification.permission==="granted")new Notification(u.set.aname,{body:msg})}catch(x){}}else if(diff<=-30)u.notif[key]=1}
  if(!u.briefs["m"+k]&&now>=u.set.morning&&now<"12:00"){u.briefs["m"+k]=1;aiSay(brief("morning"),null,false);ch=true}
@@ -433,7 +438,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 $("comp").addEventListener("submit",e=>{e.preventDefault();send($("msg").value)});
 $("msg").addEventListener("input",sendVis);
 $("mic").onclick=toggleMic;
-$("speakBtn").onclick=()=>{const u=user();u.set.speak=!u.set.speak;persist();render();if(!u.set.speak&&window.speechSynthesis)speechSynthesis.cancel()};
+$("speakBtn").onclick=()=>{const u=user();u.set.speak=!u.set.speak;persist();render();if(!u.set.speak){window.speechSynthesis&&speechSynthesis.cancel();$("aStatus").textContent=t("voiceOff")}else{warnedVoice=false;speak(t("voiceOn")(u.set.aname),true)}};
 $("toastOk").onclick=()=>$("toast").hidden=true;
 $("notifBtn").onclick=async()=>{try{await Notification.requestPermission()}catch(e){}render()};
 $("addEv").onclick=()=>{$("evForm").reset();$("eD").value=dkey(selDay);$("evErr").textContent="";$("eR").innerHTML=REPS.map((r,i)=>`<option value="${r}">${t("reps")[i]}</option>`).join("");$("eK").innerHTML=KINDS.map(x=>`<option value="${x}">${t("kinds")[x]}</option>`).join("");$("evSheet").hidden=false};
@@ -448,17 +453,17 @@ $("delAcc").onclick=()=>$("dlg").hidden=false;
 $("dYes").onclick=()=>{if(users[me]&&users[me].cloud){sb.rpc("delete_user").then(()=>sb.auth.signOut());cloudId=null}delete users[me];persist();me=null;save("lira_session",null);closeAll();setMode("up");render()};
 addEventListener("keydown",e=>{if(e.key==="Escape"){closeAll();$("toast").hidden=true}});
 document.querySelectorAll(".sheet").forEach(s=>s.addEventListener("click",e=>{if(e.target===s)s.hidden=true}));
-if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
+if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}
 
 const DEMO="demo@lira.app";
-async function seedDemo(){if(users[DEMO])return;const uk=lang==="uk",D=n=>dkey(add(new Date(),n)),wd=n=>{const x=new Date();let diff=(n-x.getDay()+7)%7||7;return dkey(add(x,diff))};
+async function seedDemo(){if(users[DEMO]&&users[DEMO].v===2)return;const uk=lang==="uk",D=n=>dkey(add(new Date(),n)),wd=n=>{const x=new Date();let diff=(n-x.getDay()+7)%7||7;return dkey(add(x,diff))};
  const ev=(title,date,time,kind,rep,dur)=>({id:uid(),title,date,time,dur:dur||60,rep:rep||null,kind:kind||"event",remind:!!time,done:false});
- const u={...fresh("Demo"),salt:"demo",hash:await hash("demo1234","demo")};u.set.speak=false;
+ const u={...fresh("Demo"),salt:"demo",hash:await hash("demo1234","demo")};
  u.events=uk?[ev("Стендап з командою",D(-30),"10:00","event","w",30),ev("Зустріч з клієнтом",D(0),"14:00"),ev("Забрати дитину зі школи",D(0),"16:30"),ev("Стоматолог",D(1),"11:30"),ev("Оплатити інтернет",D(2),"10:00","bill"),ev("Записатися на шиномонтаж",wd(5),"18:00","car"),ev("День народження мами",D(4),null,"bday","y"),ev("Тренування",D(-14),"19:00","event","w"),ev("Оплата комуналки",D(-20),"12:00","bill","m")]
  :[ev("Team stand-up",D(-30),"10:00","event","w",30),ev("Client meeting",D(0),"14:00"),ev("Pick up kids from school",D(0),"16:30"),ev("Dentist",D(1),"11:30"),ev("Pay the internet bill",D(2),"10:00","bill"),ev("Book a tyre change",wd(5),"18:00","car"),ev("Mum's birthday",D(4),null,"bday","y"),ev("Gym",D(-14),"19:00","event","w"),ev("Utilities payment",D(-20),"12:00","bill","m")];
  u.tasks=(uk?[["Підготувати звіт",0,"tasks"],["Записатися на техогляд",0,"tasks"],["Купити подарунок мамі",0,"tasks"],["Відправити документи бухгалтеру",1,"tasks"],["Молоко",0,"shop"],["Хліб",1,"shop"],["Яйця",0,"shop"],["Кава",0,"shop"]]:[["Prepare the report",0,"tasks"],["Book a car inspection",0,"tasks"],["Buy a present for mum",0,"tasks"],["Send documents to the accountant",1,"tasks"],["Milk",0,"shop"],["Bread",1,"shop"],["Eggs",0,"shop"],["Coffee",0,"shop"]]).map(([title,d,list])=>({id:uid(),title,done:!!d,list}));
  u.mem=(uk?["Віддаю перевагу зустрічам після 10:00","Машина — Skoda Octavia, ТО кожні 10 000 км","Мама святкує день народження вдома"]:["Prefers meetings after 10am","Car is a Skoda Octavia, service every 10,000 km","Mum celebrates her birthday at home"]).map(text=>({id:uid(),text}));
- users[DEMO]=u;persist()}
+ u.v=2;users[DEMO]=u;persist()}
 $("demoBtn").onclick=async()=>{await seedDemo();me=DEMO;save("lira_session",me);const u=user();if(!u.chat.length){push("ai",brief("morning"))}enterApp()};
 seedDemo();setMode("up");render();if(me&&users[me])enterApp();
 
