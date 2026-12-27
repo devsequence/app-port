@@ -345,7 +345,27 @@ function brief(kind){const u=user(),name=u.name,k=kind==="evening"?dkey(add(new 
  return(kind==="evening"?`Good evening, ${name}! Here's tomorrow's plan.`:`Good morning, ${name}! Today is ${kd(k).toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})}.`)+`\nWeather: ${w.tmp}°C, ${w.txt} (demo forecast).\n\n`+(ev.length?`${ev.length} event(s):\n${ev.map(e=>`• ${e.time||t("noTime")} — ${e.title}`).join("\n")}`:"Nothing scheduled — a free day 🙂")+(openT?`\n\nOpen tasks: ${openT}.`:"")+(bills.length?`\nDon't forget to pay: ${bills.map(b=>b.title).join(", ")}.`:"")}
 function findEvent(q){q=norm(q);const words=q.split(" ").filter(w=>w.length>=4).map(w=>w.slice(0,Math.max(4,w.length-2)));const list=user().events.filter(e=>{const n=norm(e.title);return n.includes(q)||words.some(w=>n.includes(w))});return list.sort((a,b)=>a.date.localeCompare(b.date)).find(e=>e.date>=today()||e.rep)||list[0]}
 
+let pend=null;
+const STOP=new Set(["на","в","у","о","об","до","з","із","і","та","а","й","подію","подія","нагадування","нагадай","нагадати","мені","щось","це","що","про","треба","потрібно","for","on","at","to","an","a","the","event","reminder","something","me","it"]);
+function validTitle(x){if(!x)return false;const w=norm(x).replace(/[^\p{L}\d' -]/gu," ").split(/\s+/).filter(Boolean);return w.some(z=>!STOP.has(z)&&z.length>1)}
+function mkEvent(title,date,time,rep){const uk=lang==="uk";let d=date||today();if(!date&&time&&time<nowHM()&&!rep)d=dkey(add(new Date(),1));const kind=kindOf(title),ev={id:uid(),title,date:d,time:time||null,dur:60,rep:rep||(kind==="bday"?"y":null),kind,remind:!!time,done:false};const c=conflicts(ev);user().events.push(ev);return{ev,warn:c.length?(uk?`⚠ ${fmtDay(d)} о ${time} вже є: ${c.map(x=>x.title).join(", ")}. Можу перенести — скажіть «перенеси … на …».`:`⚠ ${fmtDay(d)} at ${time} you already have: ${c.map(x=>x.title).join(", ")}. Say “move … to …” to reschedule.`):null}}
+function askNext(){const uk=lang==="uk",when=pend.date?" "+(uk?"на ":"for ")+fmtDay(pend.date).toLowerCase():"";
+ if(pend.need==="title")return{text:uk?`Що саме записати${when}${pend.time?" о "+pend.time:""}?`:`What should I add${when}${pend.time?" at "+pend.time:""}?`,chips:uk?["Скасувати"]:["Cancel"]};
+ return{text:uk?`О котрій нагадати про «${pend.title}»${when}?`:`What time should I remind you about “${pend.title}”${when}?`,chips:uk?["о 9:00","о 12:00","о 18:00","Без часу","Скасувати"]:["at 9:00","at 12:00","at 18:00","No time","Cancel"]}}
+function handlePending(s,O){const uk=lang==="uk";
+ if(/^(ні|нє|скасуй|скасувати|відміна|не треба|cancel|no|nope|stop)[.!]?$/.test(s)){pend=null;return{text:uk?"Ок, скасувала.":"OK, cancelled."}}
+ const w=parseWhen(s),rest=cleanTitle(w.rest);
+ if(pend.need==="title"){if(/^(нагадай|remind|створи|додай|які|що в|перенеси|видали|знайди|запам)/.test(s)&&(w.date||validTitle(rest)&&rest.split(" ").length>3)){pend=null;return null}
+  if(!validTitle(rest))return askNext();pend.title=O(rest);pend.date=w.date||pend.date;pend.time=w.time||pend.time;pend.rep=w.rep||pend.rep;
+  if(!pend.time&&!pend.rep&&kindOf(pend.title)!=="bday"){pend.need="time";return askNext()}}
+ else{if(w.date)pend.date=w.date;if(w.time)pend.time=w.time;
+  else if(/(без часу|весь день|не треба|no time|all day|whenever)/.test(s))pend.time=null;
+  else if(validTitle(rest)&&rest.split(" ").length>2){pend=null;return null}
+  else return{text:uk?"Не зрозуміла час 🙂 Скажіть, наприклад, «о 10:30» або «без часу».":"I didn't catch the time 🙂 Say e.g. “at 10:30” or “no time”.",chips:uk?["о 9:00","о 12:00","о 18:00","Без часу","Скасувати"]:["at 9:00","at 12:00","at 18:00","No time","Cancel"]}}
+ const p=pend;pend=null;const r=mkEvent(p.title,p.date,p.time,p.rep);
+ return{text:(uk?`Готово! Записала${p.time?" і нагадаю":""}:\n`:`Done! Added${p.time?", I'll remind you":""}:\n`)+replyEvents([r.ev]),warn:r.warn,go:r.ev.date}}
 function handle(raw){const u=user(),s=norm(raw),uk=lang==="uk",R=raw.replace(/[’ʼ`]/g,"'").replace(/\s+/g," ").trim(),O=x=>{if(!x)return x;const i=s.indexOf(x.toLowerCase());return cap(i>=0&&R.length===s.length?R.slice(i,i+x.length):x)};let m;
+ if(pend){const pr=handlePending(s,O);if(pr)return pr}
  if(m=s.match(/^(запам'ятай|запамятай|remember that|remember)\s*,?\s*(що\s+|that\s+)?(.+)/)){const mt=O(m[3].replace(/[.!]+$/,""));u.mem.push({id:uid(),text:mt});return{text:uk?`Запам'ятала: «${mt}». Це можна переглянути чи видалити в профілі.`:`Got it, I'll remember: “${mt}”. You can review or delete it in your profile.`}}
  if(/(список покупок|у покупки|в покупки|до покупок|shopping list)/.test(s)){let r=s.replace(/(додай|додати|запиши|внеси|купити|купи|add|put)\s*/g,"").replace(/(в|у|до|to|on)?\s*(мій\s+|my\s+)?(список покупок|покупки|покупок|shopping list)/g,"").replace(/[.!]/g,"");const items=r.split(/,|\s+і\s+|\s+та\s+|\s+and\s+/).map(x=>O(x.trim())).filter(Boolean);items.forEach(x=>u.tasks.push({id:uid(),title:x,done:false,list:"shop"}));return{text:items.length?(uk?`Додала в список покупок: ${items.join(", ")}.`:`Added to your shopping list: ${items.join(", ")}.`):(uk?"Що саме додати в список покупок?":"What should I add to the shopping list?")}}
  if(m=s.match(/^(додай|створи|запиши|add|create)\s+(нове\s+|new\s+|a\s+)?(завдання|задачу|task)\s*:?\s*(.+)/)){const ttl=O(m[4].replace(/[.!]+$/,""));u.tasks.push({id:uid(),title:ttl,done:false,list:"tasks"});return{text:uk?`Додала завдання: «${ttl}».`:`Task added: “${ttl}”.`}}
@@ -359,13 +379,13 @@ function handle(raw){const u=user(),s=norm(raw),uk=lang==="uk",R=raw.replace(/[�
  if(/^(дякую|спасибі|thanks|thank you)/.test(s))return{text:uk?"Завжди рада допомогти 🙂":"Happy to help 🙂"};
  const trig=/(нагад|remind|створ|додай|запиш|заплан|постав|schedule|add|create|зустріч|meeting|зателефон|call|оплат|pay)/.test(s);
  const clauses=s.split(/\s*(?:,\s*)?(?:(?<![\p{L}'])а(?![\p{L}'])|а також|а ще|і ще|і потім|потім|and then|and also|;)\s+/u).map(x=>x.trim()).filter(x=>x.length>2);
- const created=[],warns=[];
- for(const c of clauses){const w=parseWhen(c);if(!w.date&&!w.time&&!w.rep&&!trig)continue;const title=O(cleanTitle(w.rest));if(!title||title.length<2)continue;
-  let date=w.date||today();if(!w.date&&w.time&&w.time<nowHM()&&!w.rep)date=dkey(add(new Date(),1));
-  const kind=kindOf(title),ev={id:uid(),title,date,time:w.time,dur:60,rep:w.rep||(kind==="bday"?"y":null),kind,remind:!!w.time,done:false};
-  const c2=conflicts(ev);if(c2.length)warns.push(uk?`⚠ ${fmtDay(date)} о ${w.time} вже є: ${c2.map(x=>x.title).join(", ")}. Можу перенести — скажіть «перенеси … на …».`:`⚠ ${fmtDay(date)} at ${w.time} you already have: ${c2.map(x=>x.title).join(", ")}. Say “move … to …” to reschedule.`);
-  u.events.push(ev);created.push(ev)}
- if(created.length)return{text:(uk?`Готово! Записала в календар і нагадаю вчасно:\n`:`Done! Added to your calendar, I'll remind you on time:\n`)+replyEvents(created),warn:warns.join("\n")||null,go:created[0].date};
+ const created=[],warns=[];let ask=null;
+ for(const c of clauses){const w=parseWhen(c);if(!w.date&&!w.time&&!w.rep&&!trig)continue;const title=O(cleanTitle(w.rest));
+  if(!validTitle(title)){if(clauses.length===1&&(w.date||w.time||trig))ask={need:"title",date:w.date,time:w.time,rep:w.rep};continue}
+  if(!w.time&&!w.rep&&kindOf(title)!=="bday"&&clauses.length===1){ask={need:"time",title,date:w.date,rep:w.rep};continue}
+  const r=mkEvent(title,w.date,w.time,w.rep);created.push(r.ev);if(r.warn)warns.push(r.warn)}
+ if(created.length)return{text:(uk?`Готово! Записала в календар${created.some(e=>e.time)?" і нагадаю вчасно":""}:\n`:`Done! Added to your calendar${created.some(e=>e.time)?", I'll remind you on time":""}:\n`)+replyEvents(created),warn:warns.join("\n")||null,go:created[0].date};
+ if(ask){pend=ask;return askNext()}
  return{text:uk?`Я поки вчуся 🙂 Спробуйте так:\n• «Нагадай завтра о 9-й зателефонувати до страхової, а в п'ятницю о 15:00 замінити мастило»\n• «Які плани на завтра?»\n• «Перенеси зустріч на четвер о 12»\n• «Знайди вільний час у середу»\n• «Додай молоко в список покупок»\n• «Запам'ятай, що я не п'ю каву»`:`I'm still learning 🙂 Try:\n• “Remind me tomorrow at 9 to call the insurance company, and on Friday at 3pm to change the oil”\n• “What's on tomorrow?”\n• “Move the meeting to Thursday at 12”\n• “Find free time on Wednesday”\n• “Add milk to my shopping list”\n• “Remember that I don't drink coffee”`}}
 
 /* ---------- voice ---------- */
@@ -383,7 +403,9 @@ function toggleMic(){if(!SR){aiSay(t("micNo"),null,false);return}if(listening){r
 /* ---------- chat ---------- */
 function push(from,text,warn){user().chat.push({id:uid(),from,text,warn:warn||null,ts:Date.now()});if(user().chat.length>120)user().chat=user().chat.slice(-120)}
 function aiSay(text,warn,doSpeak=true){push("ai",text,warn);persist();renderChat();if(doSpeak)speak(text+(warn?". "+warn:""))}
-function send(text){text=(text||"").trim();if(!text)return;push("me",text);$("msg").value="";sendVis();renderChat();const r=handle(text);persist();setTimeout(()=>{aiSay(r.text,r.warn);if(r.go)selDay=kd(r.go)},350)}
+let chipsNow=null;
+function send(text){text=(text||"").trim();if(!text)return;push("me",text);$("msg").value="";sendVis();renderChat();const r=handle(text);chipsNow=r.chips||null;persist();setTimeout(()=>{aiSay(r.text,r.warn);if(r.go)selDay=kd(r.go);drawSug()},350)}
+function drawSug(){$("sug").innerHTML=(chipsNow||t("sug")).map(x=>`<button type="button" data-sug="${esc(x)}">${esc(x)}</button>`).join("")}
 function renderChat(){const u=user();$("chat").innerHTML=u.chat.map(c=>`<div class="msg ${c.from}">${esc(c.text)}${c.warn?`<span class="warn">${esc(c.warn)}</span>`:""}<span class="tm">${new Date(c.ts).toLocaleTimeString(t("loc"),{hour:"2-digit",minute:"2-digit"})}</span></div>`).join("");const v=$("vChat");v.scrollTop=v.scrollHeight}
 function sendVis(){const has=!!$("msg").value.trim();$("sendBtn").hidden=!has;$("mic").hidden=has}
 
@@ -397,7 +419,7 @@ function render(){i18n();const logged=me&&users[me];$("authView").hidden=!!logge
  $("aName").textContent=u.set.aname;$("ava").textContent=u.set.aname[0].toUpperCase();status();$("speakBtn").classList.toggle("on",!!u.set.speak);
  $("nav").innerHTML=TABS.map(([v,k,ic])=>`<button data-v="${v}" class="${v===view?"on":""}"><svg viewBox="0 0 24 24">${ic}</svg>${t(k)}</button>`).join("");
  TABS.forEach(([v])=>$(v).hidden=v!==view);$("chatBar").hidden=view!=="vChat";
- if(view==="vChat"){renderChat();$("sug").innerHTML=t("sug").map(x=>`<button type="button" data-sug="${esc(x)}">${esc(x)}</button>`).join("")}
+ if(view==="vChat"){renderChat();drawSug()}
  if(view==="vCal"){const ws=add(selDay,-((selDay.getDay()+6)%7));$("calMonth").textContent=selDay.toLocaleDateString(t("loc"),{month:"long",year:"numeric"});
   $("week").innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=add(ws,i),k=dkey(d);return`<button data-day="${k}" class="${k===dkey(selDay)?"on":""} ${k===today()?"today":""} ${eventsOn(k).length?"has":""}"><small>${d.toLocaleDateString(t("loc"),{weekday:"short"})}</small>${d.getDate()}<i></i></button>`}).join("");
   const k=dkey(selDay),ev=eventsOn(k);$("dayTitle").textContent=cap(selDay.toLocaleDateString(t("loc"),{weekday:"long",day:"numeric",month:"long"}));
