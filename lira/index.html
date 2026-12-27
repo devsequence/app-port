@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lira — особистий AI-помічник</title>
 <meta name="claude:search" content="Lira is a mobile-first personal AI assistant web app demo. A person talks to the assistant by text or voice to create reminders, calendar events, tasks and shopping lists, asks for tomorrow's plans or free time, and gets morning and evening briefs, conflict warnings and spoken replies. Calm teal and warm white design, bottom tabs, Ukrainian and English. Similar to a smart secretary, Siri or Google Assistant for planning.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e6b63">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lira">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -408,7 +415,7 @@ function render(){i18n();const logged=me&&users[me];$("authView").hidden=!!logge
 /* ---------- reminders & briefs ---------- */
 let toastT=0;function toast(text){$("toastP").textContent=text;$("toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$("toast").hidden=true,9000)}
 function tick(){const u=me&&users[me];if(!u)return;const k=today(),now=nowHM();let ch=false;
- for(const e of eventsOn(k)){if(!e.time||!e.remind)continue;const key=e.id+"_"+k;if(u.notif[key])continue;const diff=toMin(e.time)-toMin(now);if(diff<=0&&diff>-30){u.notif[key]=1;ch=true;const msg=`${t("remTitle")}: ${e.time} — ${e.title}`;toast(msg);aiSay((lang==="uk"?"⏰ Нагадую: ":"⏰ Reminder: ")+e.title+` (${e.time})`);try{if("Notification" in window&&Notification.permission==="granted")new Notification(u.set.aname,{body:msg})}catch(x){}}else if(diff<=-30)u.notif[key]=1}
+ for(const e of eventsOn(k)){if(!e.time||!e.remind)continue;const key=e.id+"_"+k;if(u.notif[key])continue;const diff=toMin(e.time)-toMin(now);if(diff<=0&&diff>-30){u.notif[key]=1;ch=true;const msg=`${t("remTitle")}: ${e.time} — ${e.title}`;toast(msg);aiSay((lang==="uk"?"⏰ Нагадую: ":"⏰ Reminder: ")+e.title+` (${e.time})`);try{if("Notification" in window&&Notification.permission==="granted"){const opts={body:msg,icon:"icons/icon-192.png",badge:"icons/icon-192.png",tag:key};navigator.serviceWorker&&navigator.serviceWorker.controller?navigator.serviceWorker.ready.then(r=>r.showNotification(u.set.aname,opts)):new Notification(u.set.aname,opts)}}catch(x){}}else if(diff<=-30)u.notif[key]=1}
  if(!u.briefs["m"+k]&&now>=u.set.morning&&now<"12:00"){u.briefs["m"+k]=1;aiSay(brief("morning"),null,false);ch=true}
  if(!u.briefs["e"+k]&&now>=u.set.evening){u.briefs["e"+k]=1;aiSay(brief("evening"),null,false);ch=true}
  if(ch)persist()}
@@ -477,6 +484,7 @@ async function loadCloud(u){const{data,error}=await sb.from("app_data").select("
 async function cloudAuth(name,email,pass,err){try{if(mode==="up"){const{data,error}=await sb.auth.signUp({email,password:pass,options:{data:{name}}});if(error)return err.textContent=error.message;if(!data.session){setMode("in");$("fEmail").value=email;err.textContent=cl("conf");return}await loadCloud(data.user)}else{const{data,error}=await sb.auth.signInWithPassword({email,password:pass});if(error)return err.textContent=t("eLogin");await loadCloud(data.user)}$("authForm").reset();enterApp()}catch(x){console.warn(x);err.textContent=cl("net")}}
 const baseRender=render;render=function(){baseRender();const s=$("store");if(s)s.textContent=users[me]&&users[me].cloud?t("cloudS"):t("localS")};
 render();
+try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 if(/[?&]demo\b/.test(location.search)){$("demoBtn").click();try{history.replaceState(null,"",location.pathname)}catch(e){}}
 else if(sb)sb.auth.getSession().then(async({data})=>{if(data.session){try{await loadCloud(data.session.user);enterApp()}catch(x){console.warn(x)}}});
 }
